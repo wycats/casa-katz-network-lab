@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Outputs
+data/derived/
+reports/
+*.log
+
+# Sensitive exports - do NOT commit
+*.cfg
+*.bak
+*.backup
+*.zip
+
+# OS/editor
+.DS_Store
