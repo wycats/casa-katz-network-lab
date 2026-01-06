@@ -1,0 +1,31 @@
+{
+  "name": "casa-katz-network-lab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "omada-build-report": "./scripts/build_report.ts",
+    "omada-parse-report-summary": "./scripts/parse_report_summary.ts",
+    "omada-parse-site-alerts": "./scripts/parse_site_alerts.ts",
+    "omada-parse-device-list": "./scripts/parse_device_list.ts"
+  },
+  "scripts": {
+    "build-report": "node scripts/build_report.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prepare": "lefthook install"
+  },
+  "engines": {
+    "node": ">=25"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "jiti": "^2.6.1",
+    "lefthook": "^2.0.13",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

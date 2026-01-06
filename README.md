@@ -4,18 +4,16 @@ A sustainable, version-controlled place for network design docs and lightweight 
 
 ## Quick start
 
-(Optional) create a virtualenv and install deps:
+Install dependencies:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+pnpm install
 ```
 
 Generate reports from the exports in `data/raw/`:
 
 ```bash
-python3 scripts/build_report.py \
+node scripts/build_report.mjs \
   --report-summary "data/raw/CasaKatz_Report_Summary_Casa+Katz_2026-01-05-14-16.csv" \
   --site-alert "data/raw/SiteAlert_2026-01-05-14-16_Casa Katz_1.csv"
 ```
@@ -23,6 +21,7 @@ python3 scripts/build_report.py \
 Outputs land in `data/derived/`.
 
 ## Repo workflow (suggested)
+
 - Put new Omada exports into `data/raw/` (date-stamped).
 - Run the report task (VS Code task or CLI).
 - Write findings + the next action in `docs/omada/changes/YYYY-MM-DD_short-title.md`.

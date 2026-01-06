@@ -4,7 +4,7 @@
     {
       "label": "Omada: Build reports from latest exports",
       "type": "shell",
-      "command": "python3 scripts/build_report.py --report-summary \"data/raw/CasaKatz_Report_Summary_Casa+Katz_2026-01-05-14-16.csv\" --site-alert \"data/raw/SiteAlert_2026-01-05-14-16_Casa Katz_1.csv\"",
+      "command": "pnpm install && node scripts/build_report.ts --report-summary \"data/raw/CasaKatz_Report_Summary_Casa+Katz_2026-01-05-14-16.csv\" --site-alert \"data/raw/SiteAlert_2026-01-05-14-16_Casa Katz_1.csv\"",
       "problemMatcher": []
     }
   ]

@@ -1,13 +1,10 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-venv/
-
 # Outputs
 data/derived/
 reports/
 *.log
+
+# Dependencies
+node_modules/
 
 # Sensitive exports - do NOT commit
 *.cfg
