@@ -73,6 +73,15 @@ enum OmadaCommands {
         #[arg(long)]
         active: bool,
     },
+    /// Generate a consolidated network status report
+    Report {
+        /// Output format: markdown, json
+        #[arg(long, default_value = "markdown")]
+        format: String,
+        /// Number of days to look back for alerts (default: 7)
+        #[arg(long, default_value = "7")]
+        days: u32,
+    },
     /// List sites on the controller
     Sites,
     /// Debug: show raw sites API response
@@ -422,6 +431,32 @@ async fn handle_omada_command(client: OmadaClient, cmd: OmadaCommands) -> anyhow
                 _ => print_omada_alerts_markdown(&alerts, days),
             }
         }
+        OmadaCommands::Report { format, days } => {
+            // Fetch all data in parallel
+            let (devices_result, clients_result, alerts_result) = tokio::join!(
+                client.get_devices(),
+                client.get_clients(),
+                client.get_alerts(Some(days))
+            );
+
+            let devices = devices_result?;
+            let clients = clients_result?;
+            let alerts = alerts_result?;
+
+            match format.as_str() {
+                "json" => {
+                    let report = NetworkStatusReport {
+                        generated_at: chrono::Utc::now().to_rfc3339(),
+                        alert_days: days,
+                        devices,
+                        clients,
+                        alerts,
+                    };
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+                _ => print_omada_report_markdown(&devices, &clients, &alerts, days),
+            }
+        }
         OmadaCommands::Sites => {
             let sites = client.get_sites().await?;
             println!("Found {} sites:", sites.len());
@@ -575,5 +610,171 @@ fn print_omada_alerts_markdown(alerts: &[ha_client::OmadaAlert], days: u32) {
             alert.device_name.as_deref().unwrap_or("-"),
             alert.content.as_deref().unwrap_or("-"),
         );
+    }
+}
+
+// ============================================================================
+// Network Status Report (consolidated)
+// ============================================================================
+
+/// Consolidated network status report for JSON output.
+#[derive(Debug, serde::Serialize)]
+struct NetworkStatusReport {
+    generated_at: String,
+    alert_days: u32,
+    devices: Vec<ha_client::OmadaDevice>,
+    clients: Vec<ha_client::OmadaClientInfo>,
+    alerts: Vec<ha_client::OmadaAlert>,
+}
+
+fn print_omada_report_markdown(
+    devices: &[ha_client::OmadaDevice],
+    clients: &[ha_client::OmadaClientInfo],
+    alerts: &[ha_client::OmadaAlert],
+    days: u32,
+) {
+    println!("# Network Status Report");
+    println!();
+    println!("> Generated: {}", chrono::Utc::now().to_rfc3339());
+    println!();
+
+    // ========================================================================
+    // Devices Section
+    // ========================================================================
+    println!("## Devices");
+    println!();
+    println!("Total devices: {}", devices.len());
+    println!();
+
+    // Count by type
+    let mut by_type: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for device in devices {
+        *by_type.entry(device.device_type_str()).or_default() += 1;
+    }
+
+    println!("| Type | Count |");
+    println!("|------|-------|");
+    for (dtype, count) in &by_type {
+        println!("| {} | {} |", dtype, count);
+    }
+    println!();
+
+    // Count by status
+    let mut by_status: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for device in devices {
+        *by_status.entry(device.status_str()).or_default() += 1;
+    }
+
+    println!("| Status | Count |");
+    println!("|--------|-------|");
+    for (status, count) in &by_status {
+        println!("| {} | {} |", status, count);
+    }
+    println!();
+
+    println!("| Name | Type | Model | Status | IP | Firmware | Uptime |");
+    println!("|------|------|-------|--------|-----|----------|--------|");
+    for device in devices {
+        println!(
+            "| {} | {} | {} | {} | {} | {} | {} |",
+            device.name,
+            device.device_type_str(),
+            device.model,
+            device.status_str(),
+            device.ip.as_deref().unwrap_or("-"),
+            device.firmware_version.as_deref().unwrap_or("-"),
+            device.uptime_str(),
+        );
+    }
+    println!();
+
+    // ========================================================================
+    // Clients Section
+    // ========================================================================
+    println!("## Clients");
+    println!();
+    println!("Total clients: {}", clients.len());
+    println!();
+
+    // Count by connection type
+    let wireless_count = clients.iter().filter(|c| c.wireless).count();
+    let wired_count = clients.len() - wireless_count;
+
+    println!("| Connection | Count |");
+    println!("|------------|-------|");
+    println!("| Wireless | {} |", wireless_count);
+    println!("| Wired | {} |", wired_count);
+    println!();
+
+    // Top 10 clients by traffic
+    let mut clients_by_traffic: Vec<_> = clients.iter().collect();
+    clients_by_traffic.sort_by(|a, b| {
+        let a_traffic = a.traffic_down.unwrap_or(0) + a.traffic_up.unwrap_or(0);
+        let b_traffic = b.traffic_down.unwrap_or(0) + b.traffic_up.unwrap_or(0);
+        b_traffic.cmp(&a_traffic)
+    });
+
+    println!("### Top 10 by Traffic");
+    println!();
+    println!("| Name | Type | Connected Via | Download | Upload |");
+    println!("|------|------|---------------|----------|--------|");
+    for client in clients_by_traffic.iter().take(10) {
+        let down = format_bytes(client.traffic_down.unwrap_or(0));
+        let up = format_bytes(client.traffic_up.unwrap_or(0));
+        println!(
+            "| {} | {} | {} | {} | {} |",
+            client.display_name(),
+            client.connection_type(),
+            client.connected_via(),
+            down,
+            up,
+        );
+    }
+    println!();
+
+    // ========================================================================
+    // Alerts Section
+    // ========================================================================
+    println!("## Alerts");
+    println!();
+    println!("> Time range: last {} days", days);
+    println!();
+
+    let active_alerts: Vec<_> = alerts.iter().filter(|a| !a.resolved).collect();
+
+    if active_alerts.is_empty() {
+        println!("No active alerts.");
+    } else {
+        println!("Active alerts: {}", active_alerts.len());
+        println!();
+        println!("| Time | Module | Type | Device | Message |");
+        println!("|------|--------|------|--------|---------|");
+        for alert in &active_alerts {
+            println!(
+                "| {} | {} | {} | {} | {} |",
+                alert.timestamp_str(),
+                alert.module.as_deref().unwrap_or("-"),
+                alert.alert_type.as_deref().unwrap_or("-"),
+                alert.device_name.as_deref().unwrap_or("-"),
+                alert.content.as_deref().unwrap_or("-"),
+            );
+        }
+    }
+}
+
+/// Format bytes as human-readable string.
+fn format_bytes(bytes: i64) -> String {
+    const KB: i64 = 1024;
+    const MB: i64 = KB * 1024;
+    const GB: i64 = MB * 1024;
+
+    if bytes >= GB {
+        format!("{:.2} GB", bytes as f64 / GB as f64)
+    } else if bytes >= MB {
+        format!("{:.2} MB", bytes as f64 / MB as f64)
+    } else if bytes >= KB {
+        format!("{:.2} KB", bytes as f64 / KB as f64)
+    } else {
+        format!("{} B", bytes)
     }
 }

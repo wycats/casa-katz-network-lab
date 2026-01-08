@@ -108,11 +108,7 @@ impl OmadaClientInfo {
     }
 
     pub fn connection_type(&self) -> &'static str {
-        if self.wireless {
-            "Wireless"
-        } else {
-            "Wired"
-        }
+        if self.wireless { "Wireless" } else { "Wired" }
     }
 
     pub fn connected_via(&self) -> String {
@@ -193,11 +189,7 @@ impl OmadaAlert {
     }
 
     pub fn status_str(&self) -> &'static str {
-        if self.resolved {
-            "Resolved"
-        } else {
-            "Active"
-        }
+        if self.resolved { "Resolved" } else { "Active" }
     }
 }
 
