@@ -1,0 +1,22 @@
+name: "Network Lab Reporter"
+version: "0.1.0"
+slug: network-lab-reporter
+description: "Query Omada devices and generate network status reports"
+arch:
+  - amd64
+  - aarch64
+  - armv7
+startup: application
+boot: manual
+map:
+  - share:rw
+options:
+  omada_url: ""
+  omada_client_id: ""
+  omada_client_secret: ""
+  output_directory: "/share/network-reports"
+schema:
+  omada_url: url
+  omada_client_id: str
+  omada_client_secret: password
+  output_directory: str
