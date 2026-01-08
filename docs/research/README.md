@@ -4,8 +4,25 @@ Vendor-specific notes on automation approaches.
 
 ## Index
 
+- [Home Assistant integration paths](home-assistant/integration-paths.md) — REST/WebSocket API, add-ons, custom cards, language options
 - [Omada automation](omada/automation.md) — controller API options, Home Assistant integration, export parsing
 - [Synology automation](synology/automation.md) — DSM WebAPI, Task Scheduler, Home Assistant integration
+
+---
+
+## Strategy: Home Assistant as Integration Hub
+
+Home Assistant is the recommended integration path. It already runs the Omada integration, exposing devices, clients, and controller state as entities. Instead of parsing manual CSV exports, we'll query HA's API.
+
+**Why HA?**
+
+- Already installed with Omada integration
+- REST + WebSocket APIs work from any language (TypeScript, Rust)
+- Add-ons are Docker containers — any language works
+- Custom dashboard cards are JS/TS
+- Only custom integrations require Python (and we can minimize that)
+
+See [`home-assistant/integration-paths.md`](home-assistant/integration-paths.md) for full documentation.
 
 ---
 

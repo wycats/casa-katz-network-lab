@@ -63,12 +63,44 @@ This is not infrastructure-as-code for the controller itself—it's the **persis
 - Templates for change notes and ADRs
 - First investigation workflow (e.g. switch disconnect timeline)
 
-### Next (implied by current docs)
+### Next: Home Assistant as Integration Hub
+
+This repo is evolving toward **Home Assistant integration**. HA already runs an Omada integration that exposes devices, clients, and controller state as entities. Instead of parsing manual CSV exports, we'll query HA's API.
+
+**Phase 1: HA API Client** (`packages/ha-client/`)
+
+- TypeScript WebSocket client for HA
+- Query Omada entities in real-time
+- Subscribe to state changes (device offline, new clients, alerts)
+
+**Phase 2: HA Add-on**
+
+- Package report generator as a Docker-based HA add-on
+- Run on schedule, output to `/share/network-lab/`
+- Written in TypeScript or Rust (add-ons are language-agnostic)
+
+**Phase 3: Custom Dashboard Cards**
+
+- Network topology visualization card (TypeScript + Lit)
+- Device health overview
+- Bandwidth and alert monitoring
+
+**Phase 4: (If needed) Thin Python Wrapper**
+
+- Only if we need custom HA entities not in the Omada integration
+- Python integration that delegates to our TS/Rust add-on
+
+### Later
 
 - **VLAN segmentation**: define VLAN plan, document firewall rules, record each migration in change notes
 - **Device inventory**: normalize device export into a stable inventory artifact (model/firmware/uplink)
-- **Home Assistant integration**: controller health, offline alerts, presence hints
 - **Synology integration**: backups, snapshots, Surveillance Station routing considerations
+
+### Language Philosophy
+
+- **Prefer TypeScript** for scripts, API clients, and add-ons
+- **Prefer Rust** for performance-critical add-on components or WASM modules
+- **Python only when required** (HA custom integrations have no alternative, but we minimize Python surface area)
 
 ---
 

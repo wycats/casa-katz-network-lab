@@ -6,6 +6,17 @@
       "type": "shell",
       "command": "pnpm install && node scripts/build_report.ts --report-summary \"data/raw/CasaKatz_Report_Summary_Casa+Katz_2026-01-05-14-16.csv\" --site-alert \"data/raw/SiteAlert_2026-01-05-14-16_Casa Katz_1.csv\"",
       "problemMatcher": []
+    },
+    {
+      "label": "Omada: Update OpenAPI spec",
+      "type": "shell",
+      "command": "./scripts/update_omada_spec.sh",
+      "group": "build",
+      "problemMatcher": "$rustc",
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
     }
   ]
 }
