@@ -38,7 +38,7 @@ RUN apk add --no-cache \
 COPY --from=builder /build/target/release/ha-client /usr/local/bin/network-reporter
 
 # Copy the run script
-COPY addon/network-lab-reporter/run.sh /run.sh
+COPY network-lab-reporter/run.sh /run.sh
 RUN chmod +x /run.sh
 
 # Use tini as the entrypoint for proper signal handling

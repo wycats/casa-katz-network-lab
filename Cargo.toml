@@ -1,6 +1,6 @@
 [workspace]
-resolver = "2"
 members = ["crates/*"]
+edition = "2024"
 
 [workspace.package]
 edition = "2024"
