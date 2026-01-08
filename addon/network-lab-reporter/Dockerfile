@@ -1,5 +1,8 @@
+# Build argument for runtime base image
+ARG BUILD_FROM
+
 # Stage 1: Build the Rust binary
-FROM rust:1.83-alpine AS builder
+FROM rust:1-alpine AS builder
 
 # Install build dependencies
 RUN apk add --no-cache \
@@ -22,7 +25,6 @@ ENV OPENSSL_STATIC=1
 RUN cargo build --release --package ha-client
 
 # Stage 2: Create the runtime image
-ARG BUILD_FROM
 FROM ${BUILD_FROM}
 
 # Install runtime dependencies
