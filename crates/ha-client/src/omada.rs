@@ -838,6 +838,22 @@ impl OmadaClient {
         .await
     }
 
+    /// Delete an SSID (`DELETE .../wlans/{wlanId}/ssids/{ssidId}`).
+    pub async fn delete_ssid(
+        &self,
+        wlan_id: &str,
+        ssid_id: &str,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .delete_ssid(&s.controller_id, &s.site_id, wlan_id, ssid_id)
+                .await,
+            "delete_ssid",
+        )
+        .await
+    }
+
     /// Update SSID basic configuration (`PATCH .../ssids/{ssidId}/update-basic-config`).
     pub async fn update_ssid_basic_config(
         &self,
@@ -975,6 +991,37 @@ impl OmadaClient {
         .await
     }
 
+    /// Create a DHCP reservation (`POST .../setting/service/dhcp`).
+    pub async fn create_dhcp_reservation(
+        &self,
+        body: &openapi_types::CreateDhcpReservationOpenApiVo,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .create_dhcp_reservation(&s.controller_id, &s.site_id, body)
+                .await,
+            "create_dhcp_reservation",
+        )
+        .await
+    }
+
+    /// Modify an existing DHCP reservation (`PATCH .../setting/service/dhcp/{mac}`).
+    pub async fn modify_dhcp_reservation(
+        &self,
+        mac: &str,
+        body: &openapi_types::CreateDhcpReservationOpenApiVo,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .modify_dhcp_reservation(&s.controller_id, &s.site_id, mac, body)
+                .await,
+            "modify_dhcp_reservation",
+        )
+        .await
+    }
+
     /// Delete a DHCP reservation (`DELETE .../setting/service/dhcp/{mac}`).
     pub async fn delete_dhcp_reservation(&self, mac: &str) -> Result<serde_json::Value, Error> {
         let s = self.openapi_session().await?;
@@ -985,6 +1032,93 @@ impl OmadaClient {
             "delete_dhcp_reservation",
         )
         .await
+    }
+
+    /// Force a wireless client to reconnect (`POST .../clients/{clientMac}/reconnect`).
+    pub async fn reconnect_client(&self, mac: &str) -> Result<serde_json::Value, Error> {
+        let controller_id = self.get_controller_id().await?;
+        let access_token = self.get_access_token(&controller_id).await?;
+        let site_id = self.get_site_id(&controller_id, &access_token).await?;
+
+        let resp: ApiResponse<serde_json::Value> = self
+            .client
+            .post(format!(
+                "{}/openapi/v1/{}/sites/{}/clients/{}/reconnect",
+                self.base_url, controller_id, site_id, mac
+            ))
+            .header("Authorization", format!("AccessToken={}", access_token))
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        if resp.error_code != 0 {
+            return Err(Error::OmadaApi(format!(
+                "reconnect_client (errorCode={}): {}",
+                resp.error_code,
+                resp.msg.unwrap_or_else(|| "Unknown error".to_string())
+            )));
+        }
+
+        Ok(resp.result.unwrap_or(serde_json::Value::Null))
+    }
+
+    /// Forget/delete a known client record (`DELETE .../clients/{clientMac}`).
+    pub async fn forget_client(&self, mac: &str) -> Result<serde_json::Value, Error> {
+        let controller_id = self.get_controller_id().await?;
+        let access_token = self.get_access_token(&controller_id).await?;
+        let site_id = self.get_site_id(&controller_id, &access_token).await?;
+
+        let resp: ApiResponse<serde_json::Value> = self
+            .client
+            .delete(format!(
+                "{}/openapi/v1/{}/sites/{}/clients/{}",
+                self.base_url, controller_id, site_id, mac
+            ))
+            .header("Authorization", format!("AccessToken={}", access_token))
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        if resp.error_code != 0 {
+            return Err(Error::OmadaApi(format!(
+                "forget_client (errorCode={}): {}",
+                resp.error_code,
+                resp.msg.unwrap_or_else(|| "Unknown error".to_string())
+            )));
+        }
+
+        Ok(resp.result.unwrap_or(serde_json::Value::Null))
+    }
+
+    /// Reboot an adopted Omada device (`POST .../devices/{deviceMac}/reboot`).
+    pub async fn reboot_device(&self, mac: &str) -> Result<serde_json::Value, Error> {
+        let controller_id = self.get_controller_id().await?;
+        let access_token = self.get_access_token(&controller_id).await?;
+        let site_id = self.get_site_id(&controller_id, &access_token).await?;
+
+        let resp: ApiResponse<serde_json::Value> = self
+            .client
+            .post(format!(
+                "{}/openapi/v1/{}/sites/{}/devices/{}/reboot",
+                self.base_url, controller_id, site_id, mac
+            ))
+            .header("Authorization", format!("AccessToken={}", access_token))
+            .send()
+            .await?
+            .json()
+            .await?;
+
+        if resp.error_code != 0 {
+            return Err(Error::OmadaApi(format!(
+                "reboot_device (errorCode={}): {}",
+                resp.error_code,
+                resp.msg.unwrap_or_else(|| "Unknown error".to_string())
+            )));
+        }
+
+        Ok(resp.result.unwrap_or(serde_json::Value::Null))
     }
 
     /// Capture a redacted, single-session config snapshot of roaming, band steering,
@@ -1108,6 +1242,25 @@ impl OmadaClient {
         )
         .await?;
 
+        let dhcp_reservations = decode_openapi_value(
+            s.api
+                .get_dhcp_reservation_grid(
+                    &s.controller_id,
+                    &s.site_id,
+                    1,
+                    200,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .await,
+            "get_dhcp_reservation_grid",
+        )
+        .await?;
+
         let mut snapshot = serde_json::json!({
             "capturedAt": chrono::Utc::now().to_rfc3339(),
             "controllerId": s.controller_id,
@@ -1118,6 +1271,7 @@ impl OmadaClient {
             "ssids": ssid_details,
             "apRadios": ap_radios,
             "lanNetworks": lan_networks,
+            "dhcpReservations": dhcp_reservations,
         });
         redact_secrets(&mut snapshot);
         Ok(snapshot)
@@ -1232,5 +1386,27 @@ mod tests {
         assert_eq!(serialized["dhcpSettingsVO"]["leasetime"], 1440);
         assert_eq!(serialized["dhcpSettingsVO"]["ipaddrStart"], "192.168.1.3");
         assert_eq!(serialized["dhcpSettingsVO"]["ipaddrEnd"], "192.168.1.254");
+    }
+
+    #[test]
+    fn dhcp_reservation_vo_serializes_expected_fields() {
+        let vo = openapi_types::CreateDhcpReservationOpenApiVo {
+            confirm_conflict: None,
+            description: Some("Core Switch".to_string()),
+            ip: Some("192.168.1.3".to_string()),
+            mac: "AA-BB-CC-DD-EE-FF".to_string(),
+            net_id: "lan-1".to_string(),
+            options: Vec::new(),
+            status: true,
+        };
+
+        let serialized = serde_json::to_value(&vo).expect("serialize dhcp reservation");
+        assert_eq!(serialized["mac"], "AA-BB-CC-DD-EE-FF");
+        assert_eq!(serialized["netId"], "lan-1");
+        assert_eq!(serialized["ip"], "192.168.1.3");
+        assert_eq!(serialized["description"], "Core Switch");
+        assert_eq!(serialized["status"], true);
+        assert!(serialized.get("confirmConflict").is_none());
+        assert!(serialized.get("options").is_none());
     }
 }

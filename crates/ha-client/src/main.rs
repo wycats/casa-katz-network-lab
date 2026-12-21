@@ -228,11 +228,69 @@ enum OmadaCommands {
     },
     /// List DHCP reservations (OpenAPI GET)
     DhcpReservations,
+    /// Create or update a DHCP reservation by MAC (dry-run by default; pass --apply to mutate)
+    SetDhcpReservation {
+        /// Client MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        mac: String,
+        /// Reserved IPv4 address (e.g. 192.168.1.20)
+        #[arg(long)]
+        ip: String,
+        /// Optional human-readable description (1..=128 chars)
+        #[arg(long)]
+        description: Option<String>,
+        /// LAN network ID (defaults to existing entry's netId or first site LAN network)
+        #[arg(long)]
+        net_id: Option<String>,
+        /// Enable or disable the reservation (default: true)
+        #[arg(long, default_value_t = true, action = clap::ArgAction::Set)]
+        status: bool,
+        /// Actually apply the reservation to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
     /// Delete a DHCP reservation by MAC (dry-run by default; pass --apply to mutate)
     DeleteDhcpReservation {
         /// Client MAC address (e.g. AA-BB-CC-DD-EE-FF)
         mac: String,
         /// Actually apply the deletion to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Delete an SSID from a WLAN group (dry-run by default; refuses if active clients are attached unless --force)
+    DeleteSsid {
+        /// SSID ID
+        ssid_id: String,
+        /// WLAN group ID (defaults to first WLAN group if omitted)
+        #[arg(long)]
+        wlan_id: Option<String>,
+        /// Allow deletion even if active clients are currently connected to this SSID
+        #[arg(long)]
+        force: bool,
+        /// Actually apply the deletion to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Force a wireless client to reconnect so it refreshes its DHCP lease (dry-run by default)
+    ReconnectClient {
+        /// Client MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        mac: String,
+        /// Actually apply the reconnect (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Forget/delete a known client record from Omada (dry-run by default)
+    ForgetClient {
+        /// Client MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        mac: String,
+        /// Actually delete the client record (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Reboot an adopted Omada device (AP, switch, or gateway; dry-run by default)
+    RebootDevice {
+        /// Device MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        mac: String,
+        /// Actually reboot the device (default is dry-run)
         #[arg(long)]
         apply: bool,
     },
@@ -1000,6 +1058,127 @@ async fn handle_omada_command(client: OmadaClient, cmd: OmadaCommands) -> anyhow
             let raw = client.get_dhcp_reservations().await?;
             println!("{}", serde_json::to_string_pretty(&raw)?);
         }
+        OmadaCommands::SetDhcpReservation {
+            mac,
+            ip,
+            description,
+            net_id,
+            status,
+            apply,
+        } => {
+            let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
+            let grid = client.get_dhcp_reservations().await?;
+            let entries = grid
+                .get("data")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+
+            if let Some(conflict) = entries.iter().find(|item| {
+                item.get("ip").and_then(|v| v.as_str()) == Some(ip.as_str())
+                    && !item
+                        .get("mac")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|m| m.eq_ignore_ascii_case(&mac_norm))
+            }) {
+                anyhow::bail!(
+                    "IP {} is already reserved by another MAC ({}): {}",
+                    ip,
+                    conflict
+                        .get("mac")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("unknown"),
+                    conflict
+                );
+            }
+
+            let existing = entries
+                .iter()
+                .find(|item| {
+                    item.get("mac")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|m| m.eq_ignore_ascii_case(&mac_norm))
+                })
+                .cloned();
+
+            let resolved_net_id = match net_id {
+                Some(id) => id,
+                None => {
+                    if let Some(id) = existing
+                        .as_ref()
+                        .and_then(|e| e.get("netId"))
+                        .and_then(|v| v.as_str())
+                    {
+                        id.to_string()
+                    } else {
+                        let lans = client.get_lan_networks().await?;
+                        lans.get("data")
+                            .and_then(|v| v.as_array())
+                            .and_then(|arr| arr.first())
+                            .and_then(|n| n.get("id"))
+                            .and_then(|v| v.as_str())
+                            .map(String::from)
+                            .ok_or_else(|| anyhow::anyhow!("No LAN networks found"))?
+                    }
+                }
+            };
+
+            let resolved_desc = description.or_else(|| {
+                existing
+                    .as_ref()
+                    .and_then(|e| e.get("description"))
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+            });
+
+            let body = ha_client::openapi_types::CreateDhcpReservationOpenApiVo {
+                confirm_conflict: None,
+                description: resolved_desc,
+                ip: Some(ip.clone()),
+                mac: mac_norm.clone(),
+                net_id: resolved_net_id,
+                options: Vec::new(),
+                status,
+            };
+
+            let operation = if existing.is_some() {
+                "modify"
+            } else {
+                "create"
+            };
+            let payload = serde_json::to_value(&body)?;
+
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "operation": operation,
+                        "mac": mac_norm,
+                        "before": existing,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = if existing.is_some() {
+                    client.modify_dhcp_reservation(&mac_norm, &body).await?
+                } else {
+                    client.create_dhcp_reservation(&body).await?
+                };
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "operation": operation,
+                        "mac": mac_norm,
+                        "before": existing,
+                        "payload": payload,
+                        "response": response,
+                    }))?
+                );
+            }
+        }
         OmadaCommands::DeleteDhcpReservation { mac, apply } => {
             let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
             let grid = client.get_dhcp_reservations().await?;
@@ -1034,6 +1213,157 @@ async fn handle_omada_command(client: OmadaClient, cmd: OmadaCommands) -> anyhow
                         "applied": true,
                         "mac": mac_norm,
                         "before": existing,
+                        "response": response,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::DeleteSsid {
+            ssid_id,
+            wlan_id,
+            force,
+            apply,
+        } => {
+            let wlan_id = match wlan_id {
+                Some(id) => id,
+                None => {
+                    let wlans = client.get_wlans().await?;
+                    wlans
+                        .as_array()
+                        .and_then(|arr| arr.first())
+                        .and_then(|w| w.get("wlanId").or_else(|| w.get("id")))
+                        .and_then(|v| v.as_str())
+                        .map(String::from)
+                        .ok_or_else(|| anyhow::anyhow!("No WLAN groups found"))?
+                }
+            };
+            let mut detail = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+            redact_secrets(&mut detail);
+            let ssid_name = detail
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&ssid_id)
+                .to_string();
+
+            let active_clients: Vec<_> = client
+                .get_clients()
+                .await?
+                .into_iter()
+                .filter(|c| c.ssid.as_deref() == Some(ssid_name.as_str()))
+                .map(|c| {
+                    serde_json::json!({
+                        "name": c.display_name(),
+                        "mac": c.mac,
+                        "ip": c.ip,
+                    })
+                })
+                .collect();
+
+            if !active_clients.is_empty() && !force {
+                anyhow::bail!(
+                    "Refusing to delete SSID '{}' ({}): {} active client(s) still connected: {}. Re-run with --force to override.",
+                    ssid_name,
+                    ssid_id,
+                    active_clients.len(),
+                    serde_json::to_string(&active_clients)?
+                );
+            }
+
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "wlanId": wlan_id,
+                        "ssidId": ssid_id,
+                        "ssidName": ssid_name,
+                        "activeClients": active_clients,
+                        "before": detail,
+                    }))?
+                );
+            } else {
+                let response = client.delete_ssid(&wlan_id, &ssid_id).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "wlanId": wlan_id,
+                        "ssidId": ssid_id,
+                        "ssidName": ssid_name,
+                        "activeClients": active_clients,
+                        "before": detail,
+                        "response": response,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::ReconnectClient { mac, apply } => {
+            let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "action": "reconnect_client",
+                        "mac": mac_norm,
+                    }))?
+                );
+            } else {
+                let response = client.reconnect_client(&mac_norm).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "action": "reconnect_client",
+                        "mac": mac_norm,
+                        "response": response,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::ForgetClient { mac, apply } => {
+            let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "action": "forget_client",
+                        "mac": mac_norm,
+                    }))?
+                );
+            } else {
+                let response = client.forget_client(&mac_norm).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "action": "forget_client",
+                        "mac": mac_norm,
+                        "response": response,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::RebootDevice { mac, apply } => {
+            let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "action": "reboot_device",
+                        "mac": mac_norm,
+                    }))?
+                );
+            } else {
+                let response = client.reboot_device(&mac_norm).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "action": "reboot_device",
+                        "mac": mac_norm,
                         "response": response,
                     }))?
                 );
