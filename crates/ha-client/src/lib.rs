@@ -6,7 +6,10 @@ mod omada;
 
 pub use entities::EntityState;
 pub use error::Error;
-pub use omada::{OmadaAlert, OmadaClient, OmadaClientInfo, OmadaDevice, Site};
+pub use omada::{
+    OmadaAlert, OmadaClient, OmadaClientInfo, OmadaDevice, Site, lan_network_to_update_vo,
+    openapi_types, redact_secrets, ssid_detail_to_basic_config,
+};
 
 use reqwest::Client;
 

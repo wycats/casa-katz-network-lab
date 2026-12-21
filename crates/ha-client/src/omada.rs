@@ -2,10 +2,167 @@
 //!
 //! Uses the official Omada OpenAPI with client credentials authentication.
 
+use futures_util::TryStreamExt;
 use reqwest::Client;
+use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
 
+pub use omada_openapi::types as openapi_types;
+
 use crate::Error;
+
+/// Recursively redact sensitive credential fields in JSON payloads before logging or saving.
+pub fn redact_secrets(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (k, v) in map.iter_mut() {
+                let key_lower = k.to_ascii_lowercase();
+                let is_secret = matches!(
+                    key_lower.as_str(),
+                    "securitykey"
+                        | "password"
+                        | "passphrase"
+                        | "client_secret"
+                        | "clientsecret"
+                        | "secret"
+                        | "accesstoken"
+                        | "refreshtoken"
+                        | "radiussecret"
+                );
+                if is_secret {
+                    if let serde_json::Value::String(s) = v
+                        && !s.is_empty()
+                    {
+                        *v = serde_json::Value::String("[REDACTED]".to_string());
+                    }
+                } else {
+                    redact_secrets(v);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items.iter_mut() {
+                redact_secrets(item);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Convert a live `GET .../ssids/{ssidId}` payload into an `UpdateSsidBasicConfigOpenApiVo`.
+///
+/// Omada 6.x GET responses include empty placeholder objects (such as
+/// `vlanSetting.customConfig: {}` when `mode == 0`) that fail strict deserialization
+/// into nested optional structs with required fields. Normalizing empty nested objects
+/// away preserves all configured fields (including `pskSetting.securityKey`).
+pub fn ssid_detail_to_basic_config(
+    detail: &serde_json::Value,
+) -> Result<openapi_types::UpdateSsidBasicConfigOpenApiVo, Error> {
+    let mut normalized = detail.clone();
+    if let Some(obj) = normalized.as_object_mut() {
+        obj.entry("mloEnable")
+            .or_insert(serde_json::Value::Bool(false));
+        let vlan_mode_zero = obj
+            .get("vlanSetting")
+            .and_then(|v| v.get("mode"))
+            .and_then(|v| v.as_i64())
+            == Some(0);
+        if vlan_mode_zero {
+            obj.remove("vlanId");
+            if let Some(vlan_obj) = obj.get_mut("vlanSetting").and_then(|v| v.as_object_mut()) {
+                vlan_obj.remove("customConfig");
+            }
+        }
+    }
+    serde_json::from_value(normalized)
+        .map_err(|e| Error::OmadaApi(format!("Failed to parse SSID basic config: {}", e)))
+}
+
+/// Convert a live `GET .../lan-networks/{networkId}` payload into a `LanNetworkOpenApiVo`.
+///
+/// Omada 6.x detail responses return `dhcpSettings` with `ipRangePool: [{ ipaddrStart, ipaddrEnd }]`,
+/// while `PATCH /openapi/v1/.../lan-networks/{networkId}` expects `dhcpSettingsVO` with top-level
+/// `ipaddrStart` and `ipaddrEnd`. This helper normalizes both shapes without dropping fields.
+pub fn lan_network_to_update_vo(
+    detail: &serde_json::Value,
+) -> Result<openapi_types::LanNetworkOpenApiVo, Error> {
+    let mut normalized = detail.clone();
+    if let Some(obj) = normalized.as_object_mut() {
+        if obj.get("dhcpSettingsVO").is_none()
+            && let Some(mut dhcp) = obj.remove("dhcpSettings")
+        {
+            if let Some(dhcp_obj) = dhcp.as_object_mut()
+                && let Some(pool0) = dhcp_obj
+                    .get("ipRangePool")
+                    .and_then(|v| v.as_array())
+                    .and_then(|a| a.first())
+                    .cloned()
+            {
+                if dhcp_obj.get("ipaddrStart").is_none()
+                    && let Some(s) = pool0.get("ipaddrStart")
+                {
+                    dhcp_obj.insert("ipaddrStart".to_string(), s.clone());
+                }
+                if dhcp_obj.get("ipaddrEnd").is_none()
+                    && let Some(e) = pool0.get("ipaddrEnd")
+                {
+                    dhcp_obj.insert("ipaddrEnd".to_string(), e.clone());
+                }
+            }
+            obj.insert("dhcpSettingsVO".to_string(), dhcp);
+        }
+        if obj.get("lanNeworkIpv6Config").is_none()
+            && let Some(v6) = obj.get("lanNetworkIpv6Config").cloned()
+        {
+            obj.insert("lanNeworkIpv6Config".to_string(), v6);
+        }
+    }
+    serde_json::from_value(normalized)
+        .map_err(|e| Error::OmadaApi(format!("Failed to parse LAN network config: {}", e)))
+}
+
+/// Authenticated OpenAPI session backed by the generated `omada_openapi::Client`.
+struct OpenApiSession {
+    api: omada_openapi::Client,
+    controller_id: String,
+    site_id: String,
+}
+
+async fn decode_openapi_value(
+    resp: Result<
+        omada_openapi::ResponseValue<omada_openapi::ByteStream>,
+        omada_openapi::Error<()>,
+    >,
+    context: &str,
+) -> Result<serde_json::Value, Error> {
+    let resp = resp.map_err(|e| Error::OmadaApi(format!("{}: {}", context, e)))?;
+    let mut stream = resp.into_inner();
+    let mut body = Vec::new();
+    while let Some(chunk) = stream
+        .try_next()
+        .await
+        .map_err(|e| Error::OmadaApi(format!("{} (stream): {}", context, e)))?
+    {
+        body.extend_from_slice(&chunk);
+    }
+
+    let api_resp: ApiResponse<serde_json::Value> = serde_json::from_slice(&body).map_err(|e| {
+        let preview = String::from_utf8_lossy(&body);
+        let snippet: String = preview.chars().take(240).collect();
+        Error::OmadaApi(format!("{}: invalid JSON ({}): {}", context, e, snippet))
+    })?;
+
+    if api_resp.error_code != 0 {
+        return Err(Error::OmadaApi(format!(
+            "{} (errorCode={}): {}",
+            context,
+            api_resp.error_code,
+            api_resp.msg.unwrap_or_else(|| "Unknown error".to_string())
+        )));
+    }
+
+    Ok(api_resp.result.unwrap_or(serde_json::Value::Null))
+}
 
 /// Omada Controller OpenAPI client.
 #[derive(Debug, Clone)]
@@ -556,5 +713,524 @@ impl OmadaClient {
         }
 
         Ok(resp.result.map(|r| r.data).unwrap_or_default())
+    }
+
+    /// Build an authenticated progenitor `omada_openapi::Client` session for the configured site.
+    async fn openapi_session(&self) -> Result<OpenApiSession, Error> {
+        let controller_id = self.get_controller_id().await?;
+        let access_token = self.get_access_token(&controller_id).await?;
+        let site_id = self.get_site_id(&controller_id, &access_token).await?;
+
+        let mut headers = HeaderMap::new();
+        let auth_val = HeaderValue::from_str(&format!("AccessToken={}", access_token))
+            .map_err(|e| Error::OmadaApi(format!("Invalid access token header: {}", e)))?;
+        headers.insert(AUTHORIZATION, auth_val);
+
+        let authed_client = Client::builder()
+            .danger_accept_invalid_certs(true)
+            .timeout(std::time::Duration::from_secs(30))
+            .default_headers(headers)
+            .build()?;
+
+        let api = omada_openapi::Client::new_with_client(&self.base_url, authed_client);
+
+        Ok(OpenApiSession {
+            api,
+            controller_id,
+            site_id,
+        })
+    }
+
+    // ========================================================================
+    // Typed OpenAPI reads & writes (generated omada-openapi client)
+    // ========================================================================
+
+    /// Get site roaming settings (`GET /openapi/v1/{omadacId}/sites/{siteId}/roaming`).
+    pub async fn get_roaming_setting(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api.get_roaming_setting(&s.controller_id, &s.site_id).await,
+            "get_roaming_setting",
+        )
+        .await
+    }
+
+    /// Update site roaming settings (`PATCH /openapi/v1/{omadacId}/sites/{siteId}/roaming`).
+    pub async fn update_roaming_setting(
+        &self,
+        body: &openapi_types::SiteRoamingSetting,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .update_roaming_setting(&s.controller_id, &s.site_id, body)
+                .await,
+            "update_roaming_setting",
+        )
+        .await
+    }
+
+    /// Get site band steering settings (`GET /openapi/v1/{omadacId}/sites/{siteId}/band-steering`).
+    pub async fn get_band_steering_setting(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_band_steering_setting(&s.controller_id, &s.site_id)
+                .await,
+            "get_band_steering_setting",
+        )
+        .await
+    }
+
+    /// Update site band steering settings (`PATCH /openapi/v1/{omadacId}/sites/{siteId}/band-steering`).
+    pub async fn update_band_steering_setting(
+        &self,
+        body: &openapi_types::SiteBandSteeringSetting,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .update_band_steering_setting(&s.controller_id, &s.site_id, body)
+                .await,
+            "update_band_steering_setting",
+        )
+        .await
+    }
+
+    /// Get WLAN groups (`GET /openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans`).
+    pub async fn get_wlans(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api.get_wlan_group_list(&s.controller_id, &s.site_id).await,
+            "get_wlan_group_list",
+        )
+        .await
+    }
+
+    /// Get SSIDs for a WLAN group (`GET .../wlans/{wlanId}/ssids`).
+    pub async fn get_ssids(&self, wlan_id: &str) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_ssid_list(&s.controller_id, &s.site_id, wlan_id, 1, 100)
+                .await,
+            "get_ssid_list",
+        )
+        .await
+    }
+
+    /// Get full SSID detail (`GET .../wlans/{wlanId}/ssids/{ssidId}`).
+    ///
+    /// Note: The raw response may include `pskSetting.securityKey`; call [`redact_secrets`]
+    /// before displaying or writing to disk.
+    pub async fn get_ssid_detail(
+        &self,
+        wlan_id: &str,
+        ssid_id: &str,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_ssid_detail(&s.controller_id, &s.site_id, wlan_id, ssid_id)
+                .await,
+            "get_ssid_detail",
+        )
+        .await
+    }
+
+    /// Update SSID basic configuration (`PATCH .../ssids/{ssidId}/update-basic-config`).
+    pub async fn update_ssid_basic_config(
+        &self,
+        wlan_id: &str,
+        ssid_id: &str,
+        body: &openapi_types::UpdateSsidBasicConfigOpenApiVo,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .update_ssid_basic_config(&s.controller_id, &s.site_id, wlan_id, ssid_id, body)
+                .await,
+            "update_ssid_basic_config",
+        )
+        .await
+    }
+
+    /// Update SSID multicast configuration (`PATCH .../ssids/{ssidId}/update-multicast-config`).
+    pub async fn update_ssid_multicast_config(
+        &self,
+        wlan_id: &str,
+        ssid_id: &str,
+        body: &openapi_types::UpdateSsidMultiCastOpenApiVo,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .update_ssid_multi_cast_config(&s.controller_id, &s.site_id, wlan_id, ssid_id, body)
+                .await,
+            "update_ssid_multi_cast_config",
+        )
+        .await
+    }
+
+    /// Get AP radio live details (`GET .../aps/{apMac}/radios`).
+    pub async fn get_ap_radios(&self, ap_mac: &str) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_radios_detail(&s.controller_id, &s.site_id, ap_mac)
+                .await,
+            "get_radios_detail",
+        )
+        .await
+    }
+
+    /// Get AP radio configuration (`GET .../aps/{apMac}/radio-config`).
+    pub async fn get_ap_radio_config(&self, ap_mac: &str) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_radios_config(&s.controller_id, &s.site_id, ap_mac)
+                .await,
+            "get_radios_config",
+        )
+        .await
+    }
+
+    /// Modify AP radio configuration (`PUT .../aps/{apMac}/radio-config`).
+    pub async fn modify_ap_radio_config(
+        &self,
+        ap_mac: &str,
+        body: &openapi_types::ApRadiosConfig,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .modify_radios_config(&s.controller_id, &s.site_id, ap_mac, body)
+                .await,
+            "modify_radios_config",
+        )
+        .await
+    }
+
+    /// Get LAN networks list (`GET .../lan-networks`).
+    pub async fn get_lan_networks(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_lan_network_list(&s.controller_id, &s.site_id, 1, 100)
+                .await,
+            "get_lan_network_list",
+        )
+        .await
+    }
+
+    /// Get a single LAN network detail (`GET .../lan-networks/{networkId}`).
+    pub async fn get_lan_network(&self, network_id: &str) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_lan_network(&s.controller_id, &s.site_id, network_id)
+                .await,
+            "get_lan_network",
+        )
+        .await
+    }
+
+    /// Modify a LAN network (`PATCH .../lan-networks/{networkId}`).
+    pub async fn modify_lan_network(
+        &self,
+        network_id: &str,
+        body: &openapi_types::LanNetworkOpenApiVo,
+    ) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .modify_lan_network(&s.controller_id, &s.site_id, network_id, body)
+                .await,
+            "modify_lan_network",
+        )
+        .await
+    }
+
+    /// List DHCP reservations (`GET .../setting/service/dhcp`).
+    pub async fn get_dhcp_reservations(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .get_dhcp_reservation_grid(
+                    &s.controller_id,
+                    &s.site_id,
+                    1,
+                    200,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .await,
+            "get_dhcp_reservation_grid",
+        )
+        .await
+    }
+
+    /// Delete a DHCP reservation (`DELETE .../setting/service/dhcp/{mac}`).
+    pub async fn delete_dhcp_reservation(&self, mac: &str) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+        decode_openapi_value(
+            s.api
+                .delete_dhcp_reservation(&s.controller_id, &s.site_id, mac)
+                .await,
+            "delete_dhcp_reservation",
+        )
+        .await
+    }
+
+    /// Capture a redacted, single-session config snapshot of roaming, band steering,
+    /// WLANs/SSIDs, AP radios/radio-configs, and LAN networks.
+    pub async fn get_config_snapshot(&self) -> Result<serde_json::Value, Error> {
+        let s = self.openapi_session().await?;
+
+        let devices = decode_openapi_value(
+            s.api
+                .get_device_list(&s.controller_id, &s.site_id, None, 1, 1000, None, None, None, None)
+                .await,
+            "get_device_list",
+        )
+        .await?;
+
+        let roaming = decode_openapi_value(
+            s.api.get_roaming_setting(&s.controller_id, &s.site_id).await,
+            "get_roaming_setting",
+        )
+        .await?;
+
+        let band_steering = decode_openapi_value(
+            s.api
+                .get_band_steering_setting(&s.controller_id, &s.site_id)
+                .await,
+            "get_band_steering_setting",
+        )
+        .await?;
+
+        let wlans = decode_openapi_value(
+            s.api.get_wlan_group_list(&s.controller_id, &s.site_id).await,
+            "get_wlan_group_list",
+        )
+        .await?;
+
+        let mut ssid_details = Vec::new();
+        if let Some(wlan_arr) = wlans.as_array() {
+            for wlan in wlan_arr {
+                if let Some(wlan_id) = wlan
+                    .get("wlanId")
+                    .or_else(|| wlan.get("id"))
+                    .and_then(|v| v.as_str())
+                {
+                    let ssids = decode_openapi_value(
+                        s.api
+                            .get_ssid_list(&s.controller_id, &s.site_id, wlan_id, 1, 100)
+                            .await,
+                        "get_ssid_list",
+                    )
+                    .await?;
+                    if let Some(ssid_arr) = ssids.get("data").and_then(|v| v.as_array()) {
+                        for ssid in ssid_arr {
+                            if let Some(ssid_id) = ssid.get("id").and_then(|v| v.as_str()) {
+                                let mut detail = decode_openapi_value(
+                                    s.api
+                                        .get_ssid_detail(
+                                            &s.controller_id,
+                                            &s.site_id,
+                                            wlan_id,
+                                            ssid_id,
+                                        )
+                                        .await,
+                                    "get_ssid_detail",
+                                )
+                                .await?;
+                                redact_secrets(&mut detail);
+                                ssid_details.push(serde_json::json!({
+                                    "wlanId": wlan_id,
+                                    "ssidId": ssid_id,
+                                    "detail": detail,
+                                }));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut ap_radios = Vec::new();
+        if let Some(dev_arr) = devices.get("data").and_then(|v| v.as_array()) {
+            for dev in dev_arr {
+                if dev.get("type").and_then(|v| v.as_str()) == Some("ap")
+                    && let Some(mac) = dev.get("mac").and_then(|v| v.as_str())
+                {
+                    let name = dev
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(mac)
+                        .to_string();
+                    let detail = decode_openapi_value(
+                        s.api
+                            .get_radios_detail(&s.controller_id, &s.site_id, mac)
+                            .await,
+                        "get_radios_detail",
+                    )
+                    .await
+                    .unwrap_or_else(|e| serde_json::json!({ "error": e.to_string() }));
+                    let config = decode_openapi_value(
+                        s.api
+                            .get_radios_config(&s.controller_id, &s.site_id, mac)
+                            .await,
+                        "get_radios_config",
+                    )
+                    .await
+                    .unwrap_or_else(|e| serde_json::json!({ "error": e.to_string() }));
+                    ap_radios.push(serde_json::json!({
+                        "name": name,
+                        "mac": mac,
+                        "radios": detail,
+                        "radioConfig": config,
+                    }));
+                }
+            }
+        }
+
+        let lan_networks = decode_openapi_value(
+            s.api
+                .get_lan_network_list(&s.controller_id, &s.site_id, 1, 100)
+                .await,
+            "get_lan_network_list",
+        )
+        .await?;
+
+        let mut snapshot = serde_json::json!({
+            "capturedAt": chrono::Utc::now().to_rfc3339(),
+            "controllerId": s.controller_id,
+            "siteId": s.site_id,
+            "roaming": roaming,
+            "bandSteering": band_steering,
+            "wlans": wlans,
+            "ssids": ssid_details,
+            "apRadios": ap_radios,
+            "lanNetworks": lan_networks,
+        });
+        redact_secrets(&mut snapshot);
+        Ok(snapshot)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redact_secrets_scrubs_nested_keys() {
+        let mut val = serde_json::json!({
+            "name": "HomeWiFi",
+            "pskSetting": {
+                "securityKey": "super-secret-passphrase",
+                "versionPsk": 4
+            },
+            "nested": [
+                { "password": "abc", "empty": "", "safe": "ok" }
+            ]
+        });
+
+        redact_secrets(&mut val);
+
+        assert_eq!(val["name"], "HomeWiFi");
+        assert_eq!(val["pskSetting"]["securityKey"], "[REDACTED]");
+        assert_eq!(val["pskSetting"]["versionPsk"], 4);
+        assert_eq!(val["nested"][0]["password"], "[REDACTED]");
+        assert_eq!(val["nested"][0]["safe"], "ok");
+    }
+
+    #[test]
+    fn ssid_detail_deserializes_to_update_basic_config_preserving_psk() {
+        let detail = serde_json::json!({
+            "id": "ssid-1",
+            "wlanId": "wlan-1",
+            "name": "HomeWiFi",
+            "band": 7,
+            "broadcast": true,
+            "enable11r": true,
+            "guestNetEnable": false,
+            "pmfMode": 2,
+            "security": 3,
+            "vlanEnable": false,
+            "vlanId": 0,
+            "vlanSetting": {
+                "customConfig": {
+                    "customMode": 0
+                },
+                "mode": 0
+            },
+            "pskSetting": {
+                "encryptionPsk": 3,
+                "gikRekeyPskEnable": false,
+                "securityKey": "keep-me-intact",
+                "versionPsk": 4
+            },
+            "multiCast": {
+                "arpCastEnable": false,
+                "channelUtil": 100,
+                "filterEnable": false,
+                "ipv6CastEnable": false,
+                "multiCastEnable": true
+            }
+        });
+
+        let mut body = ssid_detail_to_basic_config(&detail).expect("deserialize basic config");
+        body.enable11r = false;
+
+        let serialized = serde_json::to_value(&body).expect("serialize basic config");
+        assert_eq!(serialized["enable11r"], false);
+        assert_eq!(serialized["pskSetting"]["securityKey"], "keep-me-intact");
+        assert_eq!(serialized["vlanSetting"]["mode"], 0);
+        assert!(serialized["vlanSetting"].get("customConfig").is_none());
+        assert!(serialized.get("vlanId").is_none());
+        assert_eq!(serialized["band"], 7);
+        assert_eq!(serialized["pmfMode"], 2);
+    }
+
+    #[test]
+    fn lan_network_detail_normalizes_dhcp_settings_for_v1_patch() {
+        let detail = serde_json::json!({
+            "id": "lan-1",
+            "name": "Default",
+            "purpose": 1,
+            "igmpSnoopEnable": true,
+            "mldSnoopEnable": true,
+            "gatewaySubnet": "192.168.1.1/24",
+            "vlan": 1,
+            "vlanType": 0,
+            "dhcpSettings": {
+                "enable": true,
+                "dhcpns": "auto",
+                "leasetime": 120,
+                "ipRangePool": [
+                    { "ipaddrStart": "192.168.1.1", "ipaddrEnd": "192.168.1.254" }
+                ]
+            },
+            "lanNetworkIpv6Config": {
+                "enable": 0,
+                "proto": 0
+            }
+        });
+
+        let mut vo = lan_network_to_update_vo(&detail).expect("normalize lan network");
+        let dhcp = vo.dhcp_settings_vo.as_mut().expect("dhcpSettingsVO");
+        dhcp.leasetime = Some(1440);
+        dhcp.ipaddr_start = Some("192.168.1.3".to_string());
+
+        let serialized = serde_json::to_value(&vo).expect("serialize lan network");
+        assert_eq!(serialized["dhcpSettingsVO"]["leasetime"], 1440);
+        assert_eq!(serialized["dhcpSettingsVO"]["ipaddrStart"], "192.168.1.3");
+        assert_eq!(serialized["dhcpSettingsVO"]["ipaddrEnd"], "192.168.1.254");
     }
 }

@@ -22,4 +22,8 @@ pub enum Error {
     /// Omada API error.
     #[error("Omada API error: {0}")]
     OmadaApi(String),
+
+    /// JSON serialization/deserialization error.
+    #[error("JSON error: {0}")]
+    Json(#[from] serde_json::Error),
 }

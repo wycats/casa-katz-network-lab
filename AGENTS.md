@@ -1,28 +1,28 @@
-# AGENTS.md — Casa Katz Network Lab
+# AGENTS.md — Network Lab Tooling
 
 ## Purpose
 
-This repository is a **version-controlled home network lab notebook** for:
+This **public** repository contains reusable tooling and add-ons for managing and inspecting TP-Link Omada + Home Assistant networks:
 
-- Omada configuration/design docs
-- Home Assistant + Synology integration notes
-- Small scripts for extracting insights from Omada exports (CSVs) and producing readable reports
+- Typed Omada OpenAPI Rust codegen (`crates/omada-openapi-gen`, `crates/omada-openapi`)
+- CLI for Omada + Home Assistant inspection and safe dry-run-by-default mutations (`crates/ha-client`)
+- Home Assistant Supervisor add-on (`network-lab-reporter/`)
+- 1Password `.env` bootstrap (`scripts/bootstrap-env.sh`)
 
-## Rules
+## Public vs. Private Data Boundary (`NETWORK_LAB_DATA_DIR`)
 
-- **Never commit** sensitive controller exports (e.g. `.cfg`, backup bundles, VPN keys, SSID passwords).
-- Put raw, shareable exports in `data/raw/`.
-- Generated outputs go in `data/derived/` and should be reproducible by scripts.
-- Prefer **documented, reversible changes**: for each network change, add a short note in `docs/omada/changes/`.
+This repository is **public**. Keep household-specific network state out of git here:
 
-## Common tasks
+- **Decoupled private data repo:** Set `NETWORK_LAB_DATA_DIR` in your local `.env` (gitignored) to point to a separate private repository holding:
+  - Your real `.env.tpl` (with household controller IP, site name, and 1Password `op://` references)
+  - Household investigations (`docs/omada/investigations/`)
+  - Per-change notes, rollback commands, and redacted controller JSON snapshots (`docs/omada/changes/`)
+  - Stabilization / hygiene plans (`docs/omada/`)
+- **Bootstrap:** `NETWORK_LAB_DATA_DIR=/path/to/private-data-repo ./scripts/bootstrap-env.sh` automatically reads `$NETWORK_LAB_DATA_DIR/.env.tpl` and materializes gitignored `.env` (`chmod 600`) in one 1Password prompt.
+- **Never commit** sensitive controller exports (`.cfg`, backups, VPN keys, SSID passphrases), raw household JSON snapshots, or personal/family device names into this public repository.
+- **Safe writes:** All mutating `ha-client omada set-*` and `delete-*` subcommands are dry-run by default and require `--apply`. Record before/after rollback notes in `$NETWORK_LAB_DATA_DIR/docs/omada/changes/` for every live change.
 
-- Parse Omada report summary CSV into structured JSON + markdown.
-- Parse Site Alerts CSV into an incident timeline.
-- Generate a single status report for a given export timestamp.
+## Style & Verification
 
-## Style
-
-- Keep scripts small and composable.
-- Use `commander` with clear help text.
-- Print both human-readable and machine-readable outputs (markdown + JSON).
+- Keep CLI subcommands composable with both human-readable markdown and JSON outputs.
+- Run `cargo test --workspace` after changing Rust crates.

@@ -25068,6 +25068,85 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
             value.clone()
         }
     }
+    ///CreateDhcpReservationOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "mac",
+    ///    "netId",
+    ///    "status"
+    ///  ],
+    ///  "properties": {
+    ///    "confirmConflict": {
+    ///      "description": "True when creating an entry with IP and IP-MAC Binding conflicts confirmed",
+    ///      "type": "boolean"
+    ///    },
+    ///    "description": {
+    ///      "description": "Description of DHCP reservation. Description should contain 1 to 128 characters",
+    ///      "type": "string"
+    ///    },
+    ///    "ip": {
+    ///      "description": "Reserved IP address",
+    ///      "type": "string"
+    ///    },
+    ///    "mac": {
+    ///      "description": "Device MAC address, format: AA-BB-CC-11-22-33",
+    ///      "type": "string"
+    ///    },
+    ///    "netId": {
+    ///      "description": "This field represents LAN Network ID. LAN Network can be created using 'Create LAN network' interface, and LAN Network ID can be obtained from 'Get LAN network list' interface",
+    ///      "type": "string"
+    ///    },
+    ///    "options": {
+    ///      "description": "Advanced DHCP options",
+    ///      "type": "array",
+    ///      "items": {
+    ///        "$ref": "#/components/schemas/custom DHCP Options"
+    ///      }
+    ///    },
+    ///    "status": {
+    ///      "description": "DHCP reservation enable status",
+    ///      "type": "boolean"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct CreateDhcpReservationOpenApiVo {
+        ///True when creating an entry with IP and IP-MAC Binding conflicts confirmed
+        #[serde(
+            rename = "confirmConflict",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub confirm_conflict: Option<bool>,
+        ///Description of DHCP reservation. Description should contain 1 to 128 characters
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub description: Option<String>,
+        ///Reserved IP address
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub ip: Option<String>,
+        ///Device MAC address, format: AA-BB-CC-11-22-33
+        pub mac: String,
+        ///This field represents LAN Network ID. LAN Network can be created using 'Create LAN network' interface, and LAN Network ID can be obtained from 'Get LAN network list' interface
+        #[serde(rename = "netId")]
+        pub net_id: String,
+        ///Advanced DHCP options
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub options: Vec<CustomDhcpOptions>,
+        ///DHCP reservation enable status
+        pub status: bool,
+    }
+    impl From<&CreateDhcpReservationOpenApiVo> for CreateDhcpReservationOpenApiVo {
+        fn from(value: &CreateDhcpReservationOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
     ///CreateFailedDeviceUpgradePlan
     ///
     /// <details><summary>JSON schema</summary>
@@ -25280,6 +25359,169 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
             value.clone()
         }
     }
+    ///CreateSsidOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "band",
+    ///    "broadcast",
+    ///    "deviceType",
+    ///    "enable11r",
+    ///    "guestNetEnable",
+    ///    "hidePwd",
+    ///    "mloEnable",
+    ///    "name",
+    ///    "pmfMode",
+    ///    "security",
+    ///    "vlanEnable"
+    ///  ],
+    ///  "properties": {
+    ///    "band": {
+    ///      "description": "SSID band. The lowest bit indicates whether 2.4G is included; the second lowest bit indicates whether 5G is included; the third lowest bit indicates whether 6G is included; 1 means included while 0 means not included. For example, 7(111) means that 2G/5G/6G are enabled; 1(001) means that 2G is enabled. (When 5G is included，it means 5G/5G1/5G2 are enabled.)",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "broadcast": {
+    ///      "description": "SSID broadcast config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "deviceType": {
+    ///      "description": "SSID device type, identify which devices this SSID will take effect; The lowest bit indicates whether [EAP] is included, the second low bit indicates whether [Gateway] is included, 1 means included while 0 means not included; For example, 3(11) means that EAP/Gateway is enabled, 1(01) means that EAP is enabled.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "enable11r": {
+    ///      "description": "SSID 802.11r config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "entSetting": {
+    ///      "$ref": "#/components/schemas/SsidEnterpriseSettingOpenApiVO"
+    ///    },
+    ///    "greEnable": {
+    ///      "description": "SSID EoGre Tunnel config status. True: enable, false: disable. This configuration can be enabled only when the [VPN - EoGre Tunnel] global config is enabled;(This configuration applies to the Pro Site of the Omada Pro Controller only).",
+    ///      "type": "boolean"
+    ///    },
+    ///    "guestNetEnable": {
+    ///      "description": "SSID guest network config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "hidePwd": {
+    ///      "description": "If this field is true, the SSID password will be hidden.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "mloEnable": {
+    ///      "description": "SSID MLO config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "name": {
+    ///      "description": "SSID name. It should contain 1 to 32 UTF-8 characters.",
+    ///      "type": "string"
+    ///    },
+    ///    "pmfMode": {
+    ///      "description": "SSID PMF mode. It should be a value as follows: 1: Mandatory; 2: Capable; 3: Disable.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "ppskSetting": {
+    ///      "$ref": "#/components/schemas/SsidPpskSettingOpenApiVO"
+    ///    },
+    ///    "prohibitWifiShare": {
+    ///      "description": "SSID prohibitWifiShare config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "pskSetting": {
+    ///      "$ref": "#/components/schemas/SsidPskSettingOpenApiVO"
+    ///    },
+    ///    "security": {
+    ///      "description": "SSID security mode; Security should be a value as follows: 0: None; 2: WPA-Enterprise; 3: WPA-Personal; 4: PPSK without RADIUS; 5: PPSK with RADIUS.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "vlanEnable": {
+    ///      "description": "SSID VLAN config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "vlanId": {
+    ///      "description": "SSID VLAN ID. This field is required when Parameter [vlanEnable] is true; It should be within the range of 1–4094. If the field vlanSetting is entered, this field must be null.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "vlanSetting": {
+    ///      "$ref": "#/components/schemas/SsidVlanSettingOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct CreateSsidOpenApiVo {
+        ///SSID band. The lowest bit indicates whether 2.4G is included; the second lowest bit indicates whether 5G is included; the third lowest bit indicates whether 6G is included; 1 means included while 0 means not included. For example, 7(111) means that 2G/5G/6G are enabled; 1(001) means that 2G is enabled. (When 5G is included，it means 5G/5G1/5G2 are enabled.)
+        pub band: i32,
+        ///SSID broadcast config status. True: enable, false: disable.
+        pub broadcast: bool,
+        ///SSID device type, identify which devices this SSID will take effect; The lowest bit indicates whether [EAP] is included, the second low bit indicates whether [Gateway] is included, 1 means included while 0 means not included; For example, 3(11) means that EAP/Gateway is enabled, 1(01) means that EAP is enabled.
+        #[serde(rename = "deviceType")]
+        pub device_type: i32,
+        ///SSID 802.11r config status. True: enable, false: disable.
+        pub enable11r: bool,
+        #[serde(rename = "entSetting", default, skip_serializing_if = "Option::is_none")]
+        pub ent_setting: Option<SsidEnterpriseSettingOpenApiVo>,
+        ///SSID EoGre Tunnel config status. True: enable, false: disable. This configuration can be enabled only when the [VPN - EoGre Tunnel] global config is enabled;(This configuration applies to the Pro Site of the Omada Pro Controller only).
+        #[serde(rename = "greEnable", default, skip_serializing_if = "Option::is_none")]
+        pub gre_enable: Option<bool>,
+        ///SSID guest network config status. True: enable, false: disable.
+        #[serde(rename = "guestNetEnable")]
+        pub guest_net_enable: bool,
+        ///If this field is true, the SSID password will be hidden.
+        #[serde(rename = "hidePwd")]
+        pub hide_pwd: bool,
+        ///SSID MLO config status. True: enable, false: disable.
+        #[serde(rename = "mloEnable")]
+        pub mlo_enable: bool,
+        ///SSID name. It should contain 1 to 32 UTF-8 characters.
+        pub name: String,
+        ///SSID PMF mode. It should be a value as follows: 1: Mandatory; 2: Capable; 3: Disable.
+        #[serde(rename = "pmfMode")]
+        pub pmf_mode: i32,
+        #[serde(
+            rename = "ppskSetting",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub ppsk_setting: Option<SsidPpskSettingOpenApiVo>,
+        ///SSID prohibitWifiShare config status. True: enable, false: disable.
+        #[serde(
+            rename = "prohibitWifiShare",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub prohibit_wifi_share: Option<bool>,
+        #[serde(rename = "pskSetting", default, skip_serializing_if = "Option::is_none")]
+        pub psk_setting: Option<SsidPskSettingOpenApiVo>,
+        ///SSID security mode; Security should be a value as follows: 0: None; 2: WPA-Enterprise; 3: WPA-Personal; 4: PPSK without RADIUS; 5: PPSK with RADIUS.
+        pub security: i32,
+        ///SSID VLAN config status. True: enable, false: disable.
+        #[serde(rename = "vlanEnable")]
+        pub vlan_enable: bool,
+        ///SSID VLAN ID. This field is required when Parameter [vlanEnable] is true; It should be within the range of 1–4094. If the field vlanSetting is entered, this field must be null.
+        #[serde(rename = "vlanId", default, skip_serializing_if = "Option::is_none")]
+        pub vlan_id: Option<i32>,
+        #[serde(
+            rename = "vlanSetting",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub vlan_setting: Option<SsidVlanSettingOpenApiVo>,
+    }
+    impl From<&CreateSsidOpenApiVo> for CreateSsidOpenApiVo {
+        fn from(value: &CreateSsidOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
     ///CreateUpgradePlanResinfo
     ///
     /// <details><summary>JSON schema</summary>
@@ -25339,6 +25581,53 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
     }
     impl From<&CreateUserResultVo> for CreateUserResultVo {
         fn from(value: &CreateUserResultVo) -> Self {
+            value.clone()
+        }
+    }
+    ///CreateWlanGroupOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "clone",
+    ///    "name"
+    ///  ],
+    ///  "properties": {
+    ///    "clone": {
+    ///      "description": "Whether to clone SSID list from other WLAN group.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "clonedWlanId": {
+    ///      "description": "WLAN group ID that needs to be cloned. Parameter [clonedWlanId] should not be null when Parameter [clone] is true.",
+    ///      "type": "string"
+    ///    },
+    ///    "name": {
+    ///      "description": "WLAN group name should contain 1 to 128 characters.",
+    ///      "type": "string"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct CreateWlanGroupOpenApiVo {
+        ///Whether to clone SSID list from other WLAN group.
+        pub clone: bool,
+        ///WLAN group ID that needs to be cloned. Parameter [clonedWlanId] should not be null when Parameter [clone] is true.
+        #[serde(
+            rename = "clonedWlanId",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub cloned_wlan_id: Option<String>,
+        ///WLAN group name should contain 1 to 128 characters.
+        pub name: String,
+    }
+    impl From<&CreateWlanGroupOpenApiVo> for CreateWlanGroupOpenApiVo {
+        fn from(value: &CreateWlanGroupOpenApiVo) -> Self {
             value.clone()
         }
     }
@@ -74383,6 +74672,78 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
             value.clone()
         }
     }
+    ///OperationResponseApRadiosConfig
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/ApRadiosConfig"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseApRadiosConfig {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<ApRadiosConfig>,
+    }
+    impl From<&OperationResponseApRadiosConfig> for OperationResponseApRadiosConfig {
+        fn from(value: &OperationResponseApRadiosConfig) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseApRadiosDetail
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/ApRadiosDetail"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseApRadiosDetail {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<ApRadiosDetail>,
+    }
+    impl From<&OperationResponseApRadiosDetail> for OperationResponseApRadiosDetail {
+        fn from(value: &OperationResponseApRadiosDetail) -> Self {
+            value.clone()
+        }
+    }
     ///OperationResponseClientGridVoClientInfo
     ///
     /// <details><summary>JSON schema</summary>
@@ -74417,6 +74778,45 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
     impl From<&OperationResponseClientGridVoClientInfo>
     for OperationResponseClientGridVoClientInfo {
         fn from(value: &OperationResponseClientGridVoClientInfo) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseDhcpReservationOpenApiGridVoDhcpReservationOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/DhcpReservationOpenApiGridVODhcpReservationOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseDhcpReservationOpenApiGridVoDhcpReservationOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<DhcpReservationOpenApiGridVoDhcpReservationOpenApiVo>,
+    }
+    impl From<&OperationResponseDhcpReservationOpenApiGridVoDhcpReservationOpenApiVo>
+    for OperationResponseDhcpReservationOpenApiGridVoDhcpReservationOpenApiVo {
+        fn from(
+            value: &OperationResponseDhcpReservationOpenApiGridVoDhcpReservationOpenApiVo,
+        ) -> Self {
             value.clone()
         }
     }
@@ -74493,6 +74893,159 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
             value.clone()
         }
     }
+    ///OperationResponseGridVoSsidOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/GridVOSsidOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseGridVoSsidOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<GridVoSsidOpenApiVo>,
+    }
+    impl From<&OperationResponseGridVoSsidOpenApiVo>
+    for OperationResponseGridVoSsidOpenApiVo {
+        fn from(value: &OperationResponseGridVoSsidOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseLanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/LanNetworkOpenApiGridVOLanNetworkQueryOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseLanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<LanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo>,
+    }
+    impl From<&OperationResponseLanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo>
+    for OperationResponseLanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo {
+        fn from(
+            value: &OperationResponseLanNetworkOpenApiGridVoLanNetworkQueryOpenApiVo,
+        ) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseLanNetworkQueryOpenApiV3vo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/LanNetworkQueryOpenApiV3VO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseLanNetworkQueryOpenApiV3vo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<LanNetworkQueryOpenApiV3vo>,
+    }
+    impl From<&OperationResponseLanNetworkQueryOpenApiV3vo>
+    for OperationResponseLanNetworkQueryOpenApiV3vo {
+        fn from(value: &OperationResponseLanNetworkQueryOpenApiV3vo) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseListWlanGroupOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "type": "array",
+    ///      "items": {
+    ///        "$ref": "#/components/schemas/WlanGroupOpenApiVO"
+    ///      }
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseListWlanGroupOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub result: Vec<WlanGroupOpenApiVo>,
+    }
+    impl From<&OperationResponseListWlanGroupOpenApiVo>
+    for OperationResponseListWlanGroupOpenApiVo {
+        fn from(value: &OperationResponseListWlanGroupOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
     ///A response list
     ///
     /// <details><summary>JSON schema</summary>
@@ -74527,6 +75080,153 @@ INACTIVE: ONU is in an inactive state, possibly due to unactivated configuration
     }
     impl From<&OperationResponseObject> for OperationResponseObject {
         fn from(value: &OperationResponseObject) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseResIdOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/ResIdOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseResIdOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<ResIdOpenApiVo>,
+    }
+    impl From<&OperationResponseResIdOpenApiVo> for OperationResponseResIdOpenApiVo {
+        fn from(value: &OperationResponseResIdOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseSiteBandSteeringSetting
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/SiteBandSteeringSetting"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseSiteBandSteeringSetting {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<SiteBandSteeringSetting>,
+    }
+    impl From<&OperationResponseSiteBandSteeringSetting>
+    for OperationResponseSiteBandSteeringSetting {
+        fn from(value: &OperationResponseSiteBandSteeringSetting) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseSiteRoamingSetting
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/SiteRoamingSetting"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseSiteRoamingSetting {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<SiteRoamingSetting>,
+    }
+    impl From<&OperationResponseSiteRoamingSetting>
+    for OperationResponseSiteRoamingSetting {
+        fn from(value: &OperationResponseSiteRoamingSetting) -> Self {
+            value.clone()
+        }
+    }
+    ///OperationResponseSsidDetailOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "properties": {
+    ///    "errorCode": {
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "msg": {
+    ///      "type": "string"
+    ///    },
+    ///    "result": {
+    ///      "$ref": "#/components/schemas/SsidDetailOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct OperationResponseSsidDetailOpenApiVo {
+        #[serde(rename = "errorCode", default, skip_serializing_if = "Option::is_none")]
+        pub error_code: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub msg: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub result: Option<SsidDetailOpenApiVo>,
+    }
+    impl From<&OperationResponseSsidDetailOpenApiVo>
+    for OperationResponseSsidDetailOpenApiVo {
+        fn from(value: &OperationResponseSsidDetailOpenApiVo) -> Self {
             value.clone()
         }
     }
@@ -133688,6 +134388,255 @@ Username and Password should not be the same.*/
             value.clone()
         }
     }
+    ///UpdateSsidBasicConfigOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "band",
+    ///    "broadcast",
+    ///    "enable11r",
+    ///    "guestNetEnable",
+    ///    "mloEnable",
+    ///    "name",
+    ///    "pmfMode",
+    ///    "security",
+    ///    "vlanEnable"
+    ///  ],
+    ///  "properties": {
+    ///    "autoWanAccess": {
+    ///      "description": "Whether to enable auto wan access. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "band": {
+    ///      "description": "SSID band. The lowest bit indicates whether 2.4G is included; the second lowest bit indicates whether 5G is included; the third lowest bit indicates whether 6G is included; 1 means included while 0 means not included. For example, 7(111) means that 2G/5G/6G are enabled; 1(001) means that 2G is enabled. (When 5G is included，it means 5G/5G1/5G2 are enabled.)",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "broadcast": {
+    ///      "description": "SSID broadcast config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "enable11r": {
+    ///      "description": "SSID 802.11r config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "entSetting": {
+    ///      "$ref": "#/components/schemas/SsidEnterpriseSettingOpenApiVO"
+    ///    },
+    ///    "greEnable": {
+    ///      "description": "SSID EoGre Tunnel config status. True: enable, false: disable; This configuration can be enabled only when the [VPN - EoGre Tunnel] global config is enabled.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "guestNetEnable": {
+    ///      "description": "SSID guest network config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "hidePwd": {
+    ///      "description": "If this field is true, the SSID password will be hidden.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "mloEnable": {
+    ///      "description": "SSID MLO config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "name": {
+    ///      "description": "SSID name. It should contain 1 to 32 UTF-8 characters.",
+    ///      "type": "string"
+    ///    },
+    ///    "oweEnable": {
+    ///      "description": "Opportunistic Wireless Encryption, also known as Enhanced Open, is a certification provided by the Wi-Fi Alliance as part of the WPA3 wireless security standard. OWE will enable two wireless VAPs per radio, one for access of OWE-supported stations, and one for access of other stations. An SSID with OWE enabled will be counted as two SSID entries for 2G and 5G. Only for security is None and band contains 2.4G or 5G.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "pmfMode": {
+    ///      "description": "SSID PMF mode. It should be a value as follows: 1: Mandatory; 2: Capable; 3: Disable.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "ppskSetting": {
+    ///      "$ref": "#/components/schemas/SsidPpskSettingOpenApiVO"
+    ///    },
+    ///    "prohibitWifiShare": {
+    ///      "description": "SSID prohibitWifiShare config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "pskSetting": {
+    ///      "$ref": "#/components/schemas/SsidPskSettingOpenApiVO"
+    ///    },
+    ///    "security": {
+    ///      "description": "SSID security mode; Security should be a value as follows: 0: None; 2: WPA-Enterprise; 3: WPA-Personal; 4: PPSK without RADIUS; 5: PPSK with RADIUS.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "vlanEnable": {
+    ///      "description": "SSID VLAN config status. True: enable, false: disable.",
+    ///      "type": "boolean"
+    ///    },
+    ///    "vlanId": {
+    ///      "description": "SSID VLAN ID. This field is required when Parameter [vlanEnable] is true; It should be within the range of 1–4094. ",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "vlanSetting": {
+    ///      "$ref": "#/components/schemas/SsidVlanSettingOpenApiVO"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct UpdateSsidBasicConfigOpenApiVo {
+        ///Whether to enable auto wan access. True: enable, false: disable.
+        #[serde(
+            rename = "autoWanAccess",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub auto_wan_access: Option<bool>,
+        ///SSID band. The lowest bit indicates whether 2.4G is included; the second lowest bit indicates whether 5G is included; the third lowest bit indicates whether 6G is included; 1 means included while 0 means not included. For example, 7(111) means that 2G/5G/6G are enabled; 1(001) means that 2G is enabled. (When 5G is included，it means 5G/5G1/5G2 are enabled.)
+        pub band: i32,
+        ///SSID broadcast config status. True: enable, false: disable.
+        pub broadcast: bool,
+        ///SSID 802.11r config status. True: enable, false: disable.
+        pub enable11r: bool,
+        #[serde(rename = "entSetting", default, skip_serializing_if = "Option::is_none")]
+        pub ent_setting: Option<SsidEnterpriseSettingOpenApiVo>,
+        ///SSID EoGre Tunnel config status. True: enable, false: disable; This configuration can be enabled only when the [VPN - EoGre Tunnel] global config is enabled.
+        #[serde(rename = "greEnable", default, skip_serializing_if = "Option::is_none")]
+        pub gre_enable: Option<bool>,
+        ///SSID guest network config status. True: enable, false: disable.
+        #[serde(rename = "guestNetEnable")]
+        pub guest_net_enable: bool,
+        ///If this field is true, the SSID password will be hidden.
+        #[serde(rename = "hidePwd", default, skip_serializing_if = "Option::is_none")]
+        pub hide_pwd: Option<bool>,
+        ///SSID MLO config status. True: enable, false: disable.
+        #[serde(rename = "mloEnable")]
+        pub mlo_enable: bool,
+        ///SSID name. It should contain 1 to 32 UTF-8 characters.
+        pub name: String,
+        ///Opportunistic Wireless Encryption, also known as Enhanced Open, is a certification provided by the Wi-Fi Alliance as part of the WPA3 wireless security standard. OWE will enable two wireless VAPs per radio, one for access of OWE-supported stations, and one for access of other stations. An SSID with OWE enabled will be counted as two SSID entries for 2G and 5G. Only for security is None and band contains 2.4G or 5G.
+        #[serde(rename = "oweEnable", default, skip_serializing_if = "Option::is_none")]
+        pub owe_enable: Option<bool>,
+        ///SSID PMF mode. It should be a value as follows: 1: Mandatory; 2: Capable; 3: Disable.
+        #[serde(rename = "pmfMode")]
+        pub pmf_mode: i32,
+        #[serde(
+            rename = "ppskSetting",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub ppsk_setting: Option<SsidPpskSettingOpenApiVo>,
+        ///SSID prohibitWifiShare config status. True: enable, false: disable.
+        #[serde(
+            rename = "prohibitWifiShare",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub prohibit_wifi_share: Option<bool>,
+        #[serde(rename = "pskSetting", default, skip_serializing_if = "Option::is_none")]
+        pub psk_setting: Option<SsidPskSettingOpenApiVo>,
+        ///SSID security mode; Security should be a value as follows: 0: None; 2: WPA-Enterprise; 3: WPA-Personal; 4: PPSK without RADIUS; 5: PPSK with RADIUS.
+        pub security: i32,
+        ///SSID VLAN config status. True: enable, false: disable.
+        #[serde(rename = "vlanEnable")]
+        pub vlan_enable: bool,
+        ///SSID VLAN ID. This field is required when Parameter [vlanEnable] is true; It should be within the range of 1–4094.
+        #[serde(rename = "vlanId", default, skip_serializing_if = "Option::is_none")]
+        pub vlan_id: Option<i32>,
+        #[serde(
+            rename = "vlanSetting",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        pub vlan_setting: Option<SsidVlanSettingOpenApiVo>,
+    }
+    impl From<&UpdateSsidBasicConfigOpenApiVo> for UpdateSsidBasicConfigOpenApiVo {
+        fn from(value: &UpdateSsidBasicConfigOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
+    ///UpdateSsidMultiCastOpenApiVo
+    ///
+    /// <details><summary>JSON schema</summary>
+    ///
+    /// ```json
+    ///{
+    ///  "type": "object",
+    ///  "required": [
+    ///    "arpCastEnable",
+    ///    "channelUtil",
+    ///    "filterEnable",
+    ///    "ipv6CastEnable",
+    ///    "multiCastEnable"
+    ///  ],
+    ///  "properties": {
+    ///    "arpCastEnable": {
+    ///      "description": "Whether to enable ARP cast to unicast, which is disabled by default; true: enable, false: disable",
+    ///      "type": "boolean"
+    ///    },
+    ///    "channelUtil": {
+    ///      "description": "This item indicates that when the channel utilization reaches the threshold, multicast will no longer be converted to unicast, the default threshold is 100, and the value should be within the range of 0-100.",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "filterEnable": {
+    ///      "description": "Whether to enable the multicast filter switch, which is disabled by default; true: enable, false: disable",
+    ///      "type": "boolean"
+    ///    },
+    ///    "filterMode": {
+    ///      "description": "This item indicates the status of the filtering protocol, the lowest low bit indicates whether IGMP is enabled, the second low bit indicates whether MDNS is enabled, and the third low bit indicates whether Others is enabled; 1 means enable while 0 means disable. For example, 7(111) means that all are enabled, 1(001) means that only IGMP is enabled. ",
+    ///      "type": "integer",
+    ///      "format": "int32"
+    ///    },
+    ///    "ipv6CastEnable": {
+    ///      "description": "Whether to enable IPv6 multicast to unicast, which is enabled by default; true: enable, false: disable",
+    ///      "type": "boolean"
+    ///    },
+    ///    "macGroupId": {
+    ///      "description": "This field represents MAC Group Profile ID. MAC Group Profile can be created using Create a new group profile interface, and MAC Group Profile ID can be obtained from Get group profile list by type interface.",
+    ///      "type": "string"
+    ///    },
+    ///    "multiCastEnable": {
+    ///      "description": "Whether to enable multicast to unicast, which is disabled by default; true: enable, false: disable",
+    ///      "type": "boolean"
+    ///    }
+    ///  }
+    ///}
+    /// ```
+    /// </details>
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct UpdateSsidMultiCastOpenApiVo {
+        ///Whether to enable ARP cast to unicast, which is disabled by default; true: enable, false: disable
+        #[serde(rename = "arpCastEnable")]
+        pub arp_cast_enable: bool,
+        ///This item indicates that when the channel utilization reaches the threshold, multicast will no longer be converted to unicast, the default threshold is 100, and the value should be within the range of 0-100.
+        #[serde(rename = "channelUtil")]
+        pub channel_util: i32,
+        ///Whether to enable the multicast filter switch, which is disabled by default; true: enable, false: disable
+        #[serde(rename = "filterEnable")]
+        pub filter_enable: bool,
+        ///This item indicates the status of the filtering protocol, the lowest low bit indicates whether IGMP is enabled, the second low bit indicates whether MDNS is enabled, and the third low bit indicates whether Others is enabled; 1 means enable while 0 means disable. For example, 7(111) means that all are enabled, 1(001) means that only IGMP is enabled.
+        #[serde(rename = "filterMode", default, skip_serializing_if = "Option::is_none")]
+        pub filter_mode: Option<i32>,
+        ///Whether to enable IPv6 multicast to unicast, which is enabled by default; true: enable, false: disable
+        #[serde(rename = "ipv6CastEnable")]
+        pub ipv6_cast_enable: bool,
+        ///This field represents MAC Group Profile ID. MAC Group Profile can be created using Create a new group profile interface, and MAC Group Profile ID can be obtained from Get group profile list by type interface.
+        #[serde(rename = "macGroupId", default, skip_serializing_if = "Option::is_none")]
+        pub mac_group_id: Option<String>,
+        ///Whether to enable multicast to unicast, which is disabled by default; true: enable, false: disable
+        #[serde(rename = "multiCastEnable")]
+        pub multi_cast_enable: bool,
+    }
+    impl From<&UpdateSsidMultiCastOpenApiVo> for UpdateSsidMultiCastOpenApiVo {
+        fn from(value: &UpdateSsidMultiCastOpenApiVo) -> Self {
+            value.clone()
+        }
+    }
     ///Periodic execution time, and it should not be null
     ///
     /// <details><summary>JSON schema</summary>
@@ -146298,6 +147247,159 @@ Arguments:
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    /**Get ap radio config
+
+Get ap radio config<br/><br/>The interface requires one of the permissions: <br/>Site Device Manager View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-39303  -  AP does not exist.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/aps/{apMac}/radio-config`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `ap_mac`: AP MAC address, like AA-BB-CC-DD-EE-FF
+*/
+    pub async fn get_radios_config<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        ap_mac: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/aps/{}/radio-config", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            ap_mac.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Modify ap radio config
+
+Modify ap radio config<br/><br/>The interface requires one of the permissions: <br/>Site Device Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-39303  -  AP does not exist.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/aps/{apMac}/radio-config`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `ap_mac`: AP MAC address, like AA-BB-CC-DD-EE-FF
+- `body`
+*/
+    pub async fn modify_radios_config<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        ap_mac: &'a str,
+        body: &'a types::ApRadiosConfig,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/aps/{}/radio-config", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            ap_mac.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get ap radio detail
+
+Get ap radio detail<br/><br/>The interface requires one of the permissions: <br/>Site Device Manager View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-39303  -  AP does not exist.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/aps/{apMac}/radios`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `ap_mac`: AP MAC address, like AA-BB-CC-DD-EE-FF
+*/
+    pub async fn get_radios_detail<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        ap_mac: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/aps/{}/radios", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            ap_mac.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get site band steering setting
+
+Get site band steering setting<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Site Map Manager View Only<br/>Site Hotspot Manager View Only<br/>Site Device Manager View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-1300  -  Failed to get site information.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/band-steering`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: site_id
+*/
+    pub async fn get_band_steering_setting<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/band-steering", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Modify site band steering setting
+
+Modify site band steering setting<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Global Dashboard Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-1300  -  Failed to get site information.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/band-steering`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `body`
+*/
+    pub async fn update_band_steering_setting<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        body: &'a types::SiteBandSteeringSetting,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/band-steering", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     /**Get client list
 
 Get all clients.<br/><br/>The interface requires one of the permissions: <br/>Site Clients Manager View Only<br/>Site Device Manager View Only
@@ -146431,6 +147533,650 @@ Arguments:
         }
         #[allow(unused_mut)]
         let mut request = self.client.get(url).query(&query).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get LAN network list
+
+Get LAN network list.(Pagination). This interface has been deprecated. Please use the following interface instead: Get LAN network list V3<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/lan-networks`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `page`: Start page number. Start from 1.
+- `page_size`: Number of entries per page. It should be within the range of 1–1000.
+*/
+    pub async fn get_lan_network_list<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        page: i32,
+        page_size: i32,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/lan-networks", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        let mut query = Vec::with_capacity(2usize);
+        query.push(("page", page.to_string()));
+        query.push(("pageSize", page_size.to_string()));
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).query(&query).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Create LAN network
+
+Create lan networkThis interface has been deprecated. Please use the following interface instead: Confirm create lan network<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33500  -  Network name already existed.<br/>-33501  -  This VLAN ID is already used by the WAN interface.<br/>-33506  -  This Profile name already exists.<br/>-33544  -  The number of interfaces has reached the limit.<br/>-33546  -  The number of networks has reached the limit of 4094.<br/>-33547  -  The number of VLANs has reached the limit of gateway.<br/>-33548  -  The number of VLANs has reached the limit of switch.
+
+Sends a `POST` request to `/openapi/v1/{omadacId}/sites/{siteId}/lan-networks`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `body`
+*/
+    pub async fn create_lan_network<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        body: &'a types::LanNetworkOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/lan-networks", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.post(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get LAN network
+
+Get LAN network.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/lan-networks/{networkId}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `network_id`: Network ID
+*/
+    pub async fn get_lan_network<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        network_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/lan-networks/{}", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            network_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Delete LAN network
+
+Delete LAN network. If returns -33566, use "Query switches that used the Native Network's profile" to query these switches.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33503  -  This network does not exist.<br/>-33505  -  Default LAN cannot be deleted.<br/>-33566  -  The network has been configured as the switch's native network. Cannot delete the network.<br/>-35200  -  The LAN network referenced by the IDS/IPS-Allow List cannot be deleted.
+
+Sends a `DELETE` request to `/openapi/v1/{omadacId}/sites/{siteId}/lan-networks/{networkId}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `network_id`: Network ID
+*/
+    pub async fn delete_lan_network<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        network_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/lan-networks/{}", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            network_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.delete(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Modify LAN network
+
+Modify LAN networkThis interface has been deprecated. Please use the following interface instead: Confirm modify lan network<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33500  -  Network name already existed.<br/>-33501  -  This VLAN ID is already used by the WAN interface.<br/>-33503  -  This network does not exist.<br/>-33506  -  This Profile name already exists.<br/>-33527  -  The interface of Default LAN cannot be modified.<br/>-33544  -  The number of interfaces has reached the limit.<br/>-33545  -  The VLAN Type of Default LAN cannot be modified.<br/>-34235  -  The VLAN cannot be set to 1 since it is used in OUI Based VLAN rules which do not allow VLAN 1.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/lan-networks/{networkId}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `network_id`: Network ID
+- `body`
+*/
+    pub async fn modify_lan_network<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        network_id: &'a str,
+        body: &'a types::LanNetworkOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/lan-networks/{}", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()), encode_path(&
+            network_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get site roaming setting
+
+Get site roaming setting<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Site Map Manager View Only<br/>Site Hotspot Manager View Only<br/>Site Device Manager View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-1300  -  Failed to get site information.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/roaming`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: site_id
+*/
+    pub async fn get_roaming_setting<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/roaming", self.baseurl, encode_path(& omadac_id
+            .to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Modify site roaming setting
+
+Modify site roaming setting<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Global Dashboard Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-1300  -  Failed to get site information.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/roaming`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `body`
+*/
+    pub async fn update_roaming_setting<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        body: &'a types::SiteRoamingSetting,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/roaming", self.baseurl, encode_path(& omadac_id
+            .to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get DHCP reservation list
+
+Get DHCP reservation list of the site with the given omadacId and siteId.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only<br/>Site Device Manager View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33004  -  Operation failed because other operations (site copying, restoring, template synchronizing, etc.) are being performed on this site. Please wait and try again later.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `page`: Start page number. Start from 1.
+- `page_size`: Number of entries per page. It should be within the range of 1–1000.
+- `search_key`: Fuzzy query parameters, support field : mac, ip, description.
+- `sorts_description`: Sort parameter may be one of asc or desc. Optional parameter. If it is not carried, it means it is not sorted by this field. When there are more than one, the first one takes effect
+- `sorts_ip`: Sort parameter may be one of asc or desc. Optional parameter. If it is not carried, it means it is not sorted by this field. When there are more than one, the first one takes effect
+- `sorts_mac`: Sort parameter may be one of asc or desc. Optional parameter. If it is not carried, it means it is not sorted by this field. When there are more than one, the first one takes effect
+- `sorts_net_name`: Sort parameter may be one of asc or desc. Optional parameter. If it is not carried, it means it is not sorted by this field. When there are more than one, the first one takes effect
+- `sorts_status`: Sort parameter may be one of asc or desc. Optional parameter. If it is not carried, it means it is not sorted by this field. When there are more than one, the first one takes effect
+*/
+    pub async fn get_dhcp_reservation_grid<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        page: i32,
+        page_size: i32,
+        search_key: Option<&'a str>,
+        sorts_description: Option<&'a str>,
+        sorts_ip: Option<&'a str>,
+        sorts_mac: Option<&'a str>,
+        sorts_net_name: Option<&'a str>,
+        sorts_status: Option<&'a str>,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/setting/service/dhcp", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        let mut query = Vec::with_capacity(8usize);
+        query.push(("page", page.to_string()));
+        query.push(("pageSize", page_size.to_string()));
+        if let Some(v) = &search_key {
+            query.push(("searchKey", v.to_string()));
+        }
+        if let Some(v) = &sorts_description {
+            query.push(("sorts.description", v.to_string()));
+        }
+        if let Some(v) = &sorts_ip {
+            query.push(("sorts.ip", v.to_string()));
+        }
+        if let Some(v) = &sorts_mac {
+            query.push(("sorts.mac", v.to_string()));
+        }
+        if let Some(v) = &sorts_net_name {
+            query.push(("sorts.netName", v.to_string()));
+        }
+        if let Some(v) = &sorts_status {
+            query.push(("sorts.status", v.to_string()));
+        }
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).query(&query).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Create a new DHCP reservation
+
+Create a new DHCP reservation with the given params.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/>Site Device Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33004  -  Operation failed because other operations (site copying, restoring, template synchronizing, etc.) are being performed on this site. Please wait and try again later.<br/>-33503  -  This network does not exist.<br/>-34511  -  The number of DHCP Reservation entries has reached the limit.<br/>-34512  -  Invalid network. Please select a network with the purpose selected as Interface.<br/>-34513  -  Enter an IP address within the Network IP range.<br/>-34514  -  This IP address conflicts with an existing DHCP Reservation entry.<br/>-34515  -  This MAC address conflicts with an existing DHCP Reservation entry.<br/>-34520  -  The LAN network in this entry does not exist, please reconfigure the DHCP reservation entry.<br/>-34522  -  This IP address of DHCP Reservation conflicts with a reserved static IP-MAC binding.<br/>-34543  -  The IP cannot be the same as the LAN network IP.
+
+Sends a `POST` request to `/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `body`
+*/
+    pub async fn create_dhcp_reservation<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        body: &'a types::CreateDhcpReservationOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/setting/service/dhcp", self.baseurl, encode_path(&
+            omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.post(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Delete an exist DHCP reservation
+
+Delete an exist DHCP reservation with the given params.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/>Site Device Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33004  -  Operation failed because other operations (site copying, restoring, template synchronizing, etc.) are being performed on this site. Please wait and try again later.
+
+Sends a `DELETE` request to `/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp/{mac}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `mac`: MAC address of the DHCP reservation, format: AA-BB-CC-11-22-33.
+*/
+    pub async fn delete_dhcp_reservation<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        mac: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/setting/service/dhcp/{}", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& mac.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.delete(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Modify an exist DHCP reservation
+
+Modify an exist DHCP reservation with the given params.<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/>Site Device Manager Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33004  -  Operation failed because other operations (site copying, restoring, template synchronizing, etc.) are being performed on this site. Please wait and try again later.<br/>-33503  -  This network does not exist.<br/>-34511  -  The number of DHCP Reservation entries has reached the limit.<br/>-34512  -  Invalid network. Please select a network with the purpose selected as Interface.<br/>-34513  -  Enter an IP address within the Network IP range.<br/>-34514  -  This IP address conflicts with an existing DHCP Reservation entry.<br/>-34515  -  This MAC address conflicts with an existing DHCP Reservation entry.<br/>-34520  -  The LAN network in this entry does not exist, please reconfigure the DHCP reservation entry.<br/>-34522  -  This IP address of DHCP Reservation conflicts with a reserved static IP-MAC binding.<br/>-34543  -  The IP cannot be the same as the LAN network IP.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp/{mac}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `mac`: MAC address of the DHCP reservation, format: AA-BB-CC-11-22-33.
+- `body`
+*/
+    pub async fn modify_dhcp_reservation<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        mac: &'a str,
+        body: &'a types::CreateDhcpReservationOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/setting/service/dhcp/{}", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& mac.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get WLAN group list
+
+Get WLAN group list<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+*/
+    pub async fn get_wlan_group_list<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Create new WLAN group
+
+Create new WLAN group<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33200  -  This WLAN group has been already created.<br/>-33201  -  The number of WLAN groups has reached the limit.<br/>-33202  -  This WLAN group is not in the same site.
+
+Sends a `POST` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `body`
+*/
+    pub async fn create_wlan_group<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        body: &'a types::CreateWlanGroupOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.post(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get SSID list
+
+Get SSID list of Wlan group<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-1300  -  Failed to get site information.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `page`: Start page number. Start from 1.
+- `page_size`: Number of entries per page. It should be within the range of 1–1000.
+*/
+    pub async fn get_ssid_list<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        page: i32,
+        page_size: i32,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& wlan_id.to_string()),
+        );
+        let mut query = Vec::with_capacity(2usize);
+        query.push(("page", page.to_string()));
+        query.push(("pageSize", page_size.to_string()));
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).query(&query).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Create new SSID
+
+Create new SSID<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33217  -  Invalid SSID security mode.<br/>-33219  -  This SSID already exists.<br/>-33220  -  Enter a different SSID to override the current SSID.<br/>-33231  -  The ssid' s name should not be the same with emergency ssid.<br/>-33240  -  The SSID name should be between 1 and 32 bytes.<br/>-33788  -  PPSK and OUI Based VLAN are mutually exclusive. Please make sure the SSID is not enabled in OUI Based VLAN.<br/>-33807  -  Invalid VLAN ID. Enter a number from 1 to 4094.<br/>-34017  -  Only the EKMS authentication method in PPSK with RADIUS supports domain name.
+
+Sends a `POST` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `body`
+*/
+    pub async fn create_ssid<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        body: &'a types::CreateSsidOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& wlan_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.post(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Get SSID detail info
+
+Get SSID detail info<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager View Only<br/>Network Config Page View Only<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.
+
+Sends a `GET` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `ssid_id`: SSID ID
+*/
+    pub async fn get_ssid_detail<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        ssid_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids/{}", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& wlan_id.to_string()), encode_path(& ssid_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.get(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Delete an existing SSID
+
+Delete an existing SSID<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.
+
+Sends a `DELETE` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `ssid_id`: SSID ID
+*/
+    pub async fn delete_ssid<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        ssid_id: &'a str,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids/{}", self.baseurl,
+            encode_path(& omadac_id.to_string()), encode_path(& site_id.to_string()),
+            encode_path(& wlan_id.to_string()), encode_path(& ssid_id.to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.delete(url).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Update SSID basic config
+
+Update SSID basic config<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.<br/>-33217  -  Invalid SSID security mode.<br/>-33219  -  This SSID already exists.<br/>-33220  -  Enter a different SSID to override the current SSID.<br/>-33231  -  The ssid' s name should not be the same with emergency ssid.<br/>-33235  -  PPSK without RADIUS do not support WPA Mode with WPA3-SAE.<br/>-33238  -  The number of SSIDs on %band% has reached the limit. At most 8 SSIDs can be created on each band.<br/>-33240  -  The SSID name should be between 1 and 32 bytes.<br/>-33807  -  Invalid VLAN ID. Enter a number from 1 to 4094.<br/>-34017  -  Only the EKMS authentication method in PPSK with RADIUS supports domain name.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}/update-basic-config`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `ssid_id`: SSID ID
+- `body`
+*/
+    pub async fn update_ssid_basic_config<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        ssid_id: &'a str,
+        body: &'a types::UpdateSsidBasicConfigOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids/{}/update-basic-config",
+            self.baseurl, encode_path(& omadac_id.to_string()), encode_path(& site_id
+            .to_string()), encode_path(& wlan_id.to_string()), encode_path(& ssid_id
+            .to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
+        let result = self.client.execute(request).await;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => Ok(ResponseValue::stream(response)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    /**Update SSID Multicast/Broadcast management config
+
+Update SSID Multicast/Broadcast management config<br/><br/>The interface requires one of the permissions: <br/>Site Settings Manager Modify<br/>Network Config Page Modify<br/><br/>The possible error code for the interface in the returned body is one of the following error codes (non generic error codes): <br/>-33000  -  This site does not exist.
+
+Sends a `PATCH` request to `/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}/update-multicast-config`
+
+Arguments:
+- `omadac_id`: Omada ID
+- `site_id`: Site ID
+- `wlan_id`: WLAN ID
+- `ssid_id`: SSID ID
+- `body`
+*/
+    pub async fn update_ssid_multi_cast_config<'a>(
+        &'a self,
+        omadac_id: &'a str,
+        site_id: &'a str,
+        wlan_id: &'a str,
+        ssid_id: &'a str,
+        body: &'a types::UpdateSsidMultiCastOpenApiVo,
+    ) -> Result<ResponseValue<ByteStream>, Error<()>> {
+        let url = format!(
+            "{}/openapi/v1/{}/sites/{}/wireless-network/wlans/{}/ssids/{}/update-multicast-config",
+            self.baseurl, encode_path(& omadac_id.to_string()), encode_path(& site_id
+            .to_string()), encode_path(& wlan_id.to_string()), encode_path(& ssid_id
+            .to_string()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self.client.patch(url).json(&body).build()?;
         let result = self.client.execute(request).await;
         let response = result?;
         match response.status().as_u16() {

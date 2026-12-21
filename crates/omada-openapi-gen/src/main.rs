@@ -389,7 +389,7 @@ fn main() -> Result<()> {
     let mut spec_value: serde_json::Value = serde_json::from_str(&spec_text)
         .with_context(|| format!("failed to parse OpenAPI JSON at {}", spec_path.display()))?;
 
-    // Keep the generation surface area small: we only need inventory-style endpoints for now.
+    // Keep the generation surface area focused on inventory + site/wireless/radio/LAN management.
     // This avoids a large class of upstream schema issues (naming collisions, invalid enums, etc.).
     filter_spec_to_paths(
         &mut spec_value,
@@ -398,6 +398,19 @@ fn main() -> Result<()> {
             "/openapi/v1/{omadacId}/sites/{siteId}/devices",
             "/openapi/v1/{omadacId}/sites/{siteId}/clients",
             "/openapi/v1/{omadacId}/logs/alerts",
+            "/openapi/v1/{omadacId}/sites/{siteId}/roaming",
+            "/openapi/v1/{omadacId}/sites/{siteId}/band-steering",
+            "/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans",
+            "/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids",
+            "/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}",
+            "/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}/update-basic-config",
+            "/openapi/v1/{omadacId}/sites/{siteId}/wireless-network/wlans/{wlanId}/ssids/{ssidId}/update-multicast-config",
+            "/openapi/v1/{omadacId}/sites/{siteId}/aps/{apMac}/radios",
+            "/openapi/v1/{omadacId}/sites/{siteId}/aps/{apMac}/radio-config",
+            "/openapi/v1/{omadacId}/sites/{siteId}/lan-networks",
+            "/openapi/v1/{omadacId}/sites/{siteId}/lan-networks/{networkId}",
+            "/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp",
+            "/openapi/v1/{omadacId}/sites/{siteId}/setting/service/dhcp/{mac}",
         ],
     );
 

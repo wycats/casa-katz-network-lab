@@ -1,7 +1,10 @@
 //! CLI for querying Home Assistant.
 
 use clap::{Parser, Subcommand};
-use ha_client::{HomeAssistantClient, OmadaClient};
+use ha_client::{
+    HomeAssistantClient, OmadaClient, lan_network_to_update_vo, openapi_types, redact_secrets,
+    ssid_detail_to_basic_config,
+};
 
 #[derive(Parser)]
 #[command(name = "ha-client")]
@@ -84,6 +87,155 @@ enum OmadaCommands {
     },
     /// List sites on the controller
     Sites,
+    /// Show site roaming settings (OpenAPI GET)
+    Roaming,
+    /// Show site band steering settings (OpenAPI GET)
+    BandSteering,
+    /// List WLAN groups (OpenAPI GET)
+    Wlans,
+    /// List SSIDs in a WLAN group (defaults to first WLAN if --wlan-id omitted)
+    Ssids {
+        /// WLAN group ID
+        #[arg(long)]
+        wlan_id: Option<String>,
+    },
+    /// Show detailed SSID config with passphrases redacted (OpenAPI GET)
+    Ssid {
+        /// WLAN group ID
+        wlan_id: String,
+        /// SSID ID
+        ssid_id: String,
+    },
+    /// Show live radio details for an AP (OpenAPI GET)
+    ApRadios {
+        /// AP MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        ap_mac: String,
+    },
+    /// Show editable radio configuration for an AP (OpenAPI GET)
+    ApRadioConfig {
+        /// AP MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        ap_mac: String,
+    },
+    /// List LAN networks & DHCP configuration (OpenAPI GET)
+    LanNetworks,
+    /// Show a single LAN network detail (OpenAPI GET)
+    LanNetwork {
+        /// LAN network ID
+        network_id: String,
+    },
+    /// Capture a redacted JSON snapshot of roaming, band steering, SSIDs, AP radios, and LANs
+    Snapshot,
+    /// Update site roaming settings (dry-run by default; pass --apply to mutate)
+    SetRoaming {
+        #[arg(long)]
+        fast_roaming: Option<bool>,
+        #[arg(long)]
+        ai_roaming: Option<bool>,
+        #[arg(long)]
+        non_stick_roaming: Option<bool>,
+        #[arg(long)]
+        dual_band_11k: Option<bool>,
+        #[arg(long)]
+        force_disassociation: Option<bool>,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Update site band steering mode (0=Disable, 1=Prefer 5G/6G, 2=Balance; dry-run by default)
+    SetBandSteering {
+        /// 0: Disable, 1: Prefer 5GHz/6GHz, 2: Balance
+        #[arg(long)]
+        mode: i32,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Toggle 802.11r on an SSID via typed read-modify-write preserving PSK (dry-run by default)
+    SetSsid11r {
+        /// WLAN group ID
+        wlan_id: String,
+        /// SSID ID
+        ssid_id: String,
+        /// Desired 802.11r state (true/false)
+        #[arg(long, action = clap::ArgAction::Set)]
+        enable11r: bool,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Update SSID multicast-to-unicast settings via read-modify-write (dry-run by default)
+    SetSsidMulticast {
+        /// WLAN group ID
+        wlan_id: String,
+        /// SSID ID
+        ssid_id: String,
+        #[arg(long)]
+        multicast_enable: Option<bool>,
+        #[arg(long)]
+        arp_cast_enable: Option<bool>,
+        #[arg(long)]
+        ipv6_cast_enable: Option<bool>,
+        #[arg(long)]
+        filter_enable: Option<bool>,
+        #[arg(long)]
+        channel_util: Option<i32>,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Update one band of an AP's radio config via typed read-modify-write (dry-run by default)
+    SetApRadio {
+        /// AP MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        ap_mac: String,
+        /// Radio band: 2g, 5g, or 6g
+        #[arg(long)]
+        band: String,
+        /// Channel index (e.g. "0" for Auto, or device channel index string)
+        #[arg(long)]
+        channel: Option<String>,
+        /// Channel width code: 2=20MHz, 3=40MHz, 5=80MHz, 7=160MHz, 10=320MHz
+        #[arg(long)]
+        channel_width: Option<String>,
+        /// Frequency in MHz (keep aligned with channel when changing channels)
+        #[arg(long)]
+        freq: Option<i32>,
+        /// Custom TX power in dBm
+        #[arg(long)]
+        tx_power: Option<i32>,
+        /// TX power level: 0=Low, 1=Medium, 2=High, 3=Custom, 4=Auto
+        #[arg(long)]
+        tx_power_level: Option<i32>,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Update LAN DHCP lease time and/or IP range via typed read-modify-write (dry-run by default)
+    SetLanDhcp {
+        /// LAN network ID
+        network_id: String,
+        /// Lease time in minutes (2..=2880)
+        #[arg(long)]
+        lease_time: Option<i32>,
+        /// DHCP pool start IP (e.g. 192.168.1.10)
+        #[arg(long)]
+        start_ip: Option<String>,
+        /// DHCP pool end IP (e.g. 192.168.1.254)
+        #[arg(long)]
+        end_ip: Option<String>,
+        /// Actually apply the change to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
+    /// List DHCP reservations (OpenAPI GET)
+    DhcpReservations,
+    /// Delete a DHCP reservation by MAC (dry-run by default; pass --apply to mutate)
+    DeleteDhcpReservation {
+        /// Client MAC address (e.g. AA-BB-CC-DD-EE-FF)
+        mac: String,
+        /// Actually apply the deletion to the controller (default is dry-run)
+        #[arg(long)]
+        apply: bool,
+    },
     /// Debug: show raw sites API response
     DebugSites,
     /// Debug: show raw devices API response
@@ -462,6 +614,429 @@ async fn handle_omada_command(client: OmadaClient, cmd: OmadaCommands) -> anyhow
             println!("Found {} sites:", sites.len());
             for site in &sites {
                 println!("  {} (ID: {})", site.name, site.site_id);
+            }
+        }
+        OmadaCommands::Roaming => {
+            let raw = client.get_roaming_setting().await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::BandSteering => {
+            let raw = client.get_band_steering_setting().await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::Wlans => {
+            let raw = client.get_wlans().await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::Ssids { wlan_id } => {
+            let wlan_id = match wlan_id {
+                Some(id) => id,
+                None => {
+                    let wlans = client.get_wlans().await?;
+                    wlans
+                        .as_array()
+                        .and_then(|arr| arr.first())
+                        .and_then(|w| w.get("wlanId").or_else(|| w.get("id")))
+                        .and_then(|v| v.as_str())
+                        .map(String::from)
+                        .ok_or_else(|| anyhow::anyhow!("No WLAN groups found"))?
+                }
+            };
+            let mut raw = client.get_ssids(&wlan_id).await?;
+            redact_secrets(&mut raw);
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::Ssid { wlan_id, ssid_id } => {
+            let mut raw = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+            redact_secrets(&mut raw);
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::ApRadios { ap_mac } => {
+            let raw = client.get_ap_radios(&ap_mac).await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::ApRadioConfig { ap_mac } => {
+            let raw = client.get_ap_radio_config(&ap_mac).await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::LanNetworks => {
+            let raw = client.get_lan_networks().await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::LanNetwork { network_id } => {
+            let raw = client.get_lan_network(&network_id).await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::Snapshot => {
+            let snap = client.get_config_snapshot().await?;
+            println!("{}", serde_json::to_string_pretty(&snap)?);
+        }
+        OmadaCommands::SetRoaming {
+            fast_roaming,
+            ai_roaming,
+            non_stick_roaming,
+            dual_band_11k,
+            force_disassociation,
+            apply,
+        } => {
+            let before = client.get_roaming_setting().await?;
+            let mut body: openapi_types::SiteRoamingSetting = if before.get("roaming").is_some() {
+                serde_json::from_value(before.clone())?
+            } else {
+                openapi_types::SiteRoamingSetting {
+                    roaming: serde_json::from_value(before.clone())?,
+                }
+            };
+
+            if let Some(v) = fast_roaming {
+                body.roaming.fast_roaming_enable = v;
+            }
+            if let Some(v) = ai_roaming {
+                body.roaming.ai_roaming_enable = v;
+            }
+            if let Some(v) = non_stick_roaming {
+                body.roaming.non_stick_roaming_enable = Some(v);
+            }
+            if let Some(v) = dual_band_11k {
+                body.roaming.dual_band11k_report_enable = Some(v);
+            }
+            if let Some(v) = force_disassociation {
+                body.roaming.force_disassociation_enable = Some(v);
+            }
+
+            let payload = serde_json::to_value(&body)?;
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": before,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = client.update_roaming_setting(&body).await?;
+                let after = client.get_roaming_setting().await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": before,
+                        "payload": payload,
+                        "response": response,
+                        "after": after,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::SetBandSteering { mode, apply } => {
+            if !(0..=2).contains(&mode) {
+                anyhow::bail!("--mode must be 0 (Disable), 1 (Prefer 5G/6G), or 2 (Balance)");
+            }
+            let before = client.get_band_steering_setting().await?;
+            let body = openapi_types::SiteBandSteeringSetting {
+                band_steering_for_multi_band: Some(openapi_types::BandSteeringMultiBandVo { mode }),
+            };
+            let payload = serde_json::to_value(&body)?;
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": before,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = client.update_band_steering_setting(&body).await?;
+                let after = client.get_band_steering_setting().await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": before,
+                        "payload": payload,
+                        "response": response,
+                        "after": after,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::SetSsid11r {
+            wlan_id,
+            ssid_id,
+            enable11r,
+            apply,
+        } => {
+            let before_raw = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+            let mut body = ssid_detail_to_basic_config(&before_raw)?;
+            body.enable11r = enable11r;
+
+            let mut before_redacted = before_raw;
+            redact_secrets(&mut before_redacted);
+            let mut payload_redacted = serde_json::to_value(&body)?;
+            redact_secrets(&mut payload_redacted);
+
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": before_redacted,
+                        "payload": payload_redacted,
+                    }))?
+                );
+            } else {
+                let response = client
+                    .update_ssid_basic_config(&wlan_id, &ssid_id, &body)
+                    .await?;
+                let mut after_redacted = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+                redact_secrets(&mut after_redacted);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": before_redacted,
+                        "payload": payload_redacted,
+                        "response": response,
+                        "after": after_redacted,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::SetSsidMulticast {
+            wlan_id,
+            ssid_id,
+            multicast_enable,
+            arp_cast_enable,
+            ipv6_cast_enable,
+            filter_enable,
+            channel_util,
+            apply,
+        } => {
+            let before_raw = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+            let mc_source = before_raw
+                .get("multiCast")
+                .or_else(|| before_raw.get("multiCastSetting"))
+                .cloned()
+                .unwrap_or_else(|| before_raw.clone());
+            let mut body: openapi_types::UpdateSsidMultiCastOpenApiVo =
+                serde_json::from_value(mc_source.clone())?;
+
+            if let Some(v) = multicast_enable {
+                body.multi_cast_enable = v;
+            }
+            if let Some(v) = arp_cast_enable {
+                body.arp_cast_enable = v;
+            }
+            if let Some(v) = ipv6_cast_enable {
+                body.ipv6_cast_enable = v;
+            }
+            if let Some(v) = filter_enable {
+                body.filter_enable = v;
+            }
+            if let Some(v) = channel_util {
+                body.channel_util = v;
+            }
+
+            let payload = serde_json::to_value(&body)?;
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": mc_source,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = client
+                    .update_ssid_multicast_config(&wlan_id, &ssid_id, &body)
+                    .await?;
+                let after_raw = client.get_ssid_detail(&wlan_id, &ssid_id).await?;
+                let after_mc = after_raw
+                    .get("multiCast")
+                    .or_else(|| after_raw.get("multiCastSetting"))
+                    .cloned()
+                    .unwrap_or(after_raw);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": mc_source,
+                        "payload": payload,
+                        "response": response,
+                        "after": after_mc,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::SetApRadio {
+            ap_mac,
+            band,
+            channel,
+            channel_width,
+            freq,
+            tx_power,
+            tx_power_level,
+            apply,
+        } => {
+            let before = client.get_ap_radio_config(&ap_mac).await?;
+            let mut body: openapi_types::ApRadiosConfig = serde_json::from_value(before.clone())?;
+
+            let target = match band.to_ascii_lowercase().as_str() {
+                "2g" => body
+                    .radio_setting2g
+                    .as_mut()
+                    .ok_or_else(|| anyhow::anyhow!("AP {} has no radioSetting2g", ap_mac))?,
+                "5g" => body
+                    .radio_setting5g
+                    .as_mut()
+                    .ok_or_else(|| anyhow::anyhow!("AP {} has no radioSetting5g", ap_mac))?,
+                "6g" => body
+                    .radio_setting6g
+                    .as_mut()
+                    .ok_or_else(|| anyhow::anyhow!("AP {} has no radioSetting6g", ap_mac))?,
+                other => anyhow::bail!("Unsupported --band '{}': expected 2g, 5g, or 6g", other),
+            };
+
+            if let Some(ch) = channel {
+                target.channel = Some(ch);
+            }
+            if let Some(cw) = channel_width {
+                target.channel_width = Some(cw);
+            }
+            if let Some(f) = freq {
+                target.freq = Some(f);
+            }
+            if let Some(p) = tx_power {
+                target.tx_power = Some(p);
+            }
+            if let Some(lvl) = tx_power_level {
+                target.tx_power_level = Some(lvl);
+            }
+
+            let payload = serde_json::to_value(&body)?;
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": before,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = client.modify_ap_radio_config(&ap_mac, &body).await?;
+                let after = client.get_ap_radio_config(&ap_mac).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": before,
+                        "payload": payload,
+                        "response": response,
+                        "after": after,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::SetLanDhcp {
+            network_id,
+            lease_time,
+            start_ip,
+            end_ip,
+            apply,
+        } => {
+            if let Some(lt) = lease_time
+                && !(2..=2880).contains(&lt)
+            {
+                anyhow::bail!("--lease-time must be between 2 and 2880 minutes");
+            }
+            let before = client.get_lan_network(&network_id).await?;
+            let mut body = lan_network_to_update_vo(&before)?;
+
+            let dhcp = body
+                .dhcp_settings_vo
+                .as_mut()
+                .ok_or_else(|| anyhow::anyhow!("LAN {} has no dhcpSettingsVO", network_id))?;
+
+            if let Some(lt) = lease_time {
+                dhcp.leasetime = Some(lt);
+            }
+            if let Some(s) = start_ip {
+                dhcp.ipaddr_start = Some(s);
+            }
+            if let Some(e) = end_ip {
+                dhcp.ipaddr_end = Some(e);
+            }
+
+            let payload = serde_json::to_value(&body)?;
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "before": before,
+                        "payload": payload,
+                    }))?
+                );
+            } else {
+                let response = client.modify_lan_network(&network_id, &body).await?;
+                let after = client.get_lan_network(&network_id).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "before": before,
+                        "payload": payload,
+                        "response": response,
+                        "after": after,
+                    }))?
+                );
+            }
+        }
+        OmadaCommands::DhcpReservations => {
+            let raw = client.get_dhcp_reservations().await?;
+            println!("{}", serde_json::to_string_pretty(&raw)?);
+        }
+        OmadaCommands::DeleteDhcpReservation { mac, apply } => {
+            let mac_norm = mac.to_ascii_uppercase().replace(':', "-");
+            let grid = client.get_dhcp_reservations().await?;
+            let existing = grid
+                .get("data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| {
+                    arr.iter().find(|item| {
+                        item.get("mac")
+                            .and_then(|v| v.as_str())
+                            .is_some_and(|m| m.eq_ignore_ascii_case(&mac_norm))
+                    })
+                })
+                .cloned();
+            if existing.is_none() {
+                anyhow::bail!("No DHCP reservation found for MAC {}", mac_norm);
+            }
+            if !apply {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": false,
+                        "mac": mac_norm,
+                        "before": existing,
+                    }))?
+                );
+            } else {
+                let response = client.delete_dhcp_reservation(&mac_norm).await?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "applied": true,
+                        "mac": mac_norm,
+                        "before": existing,
+                        "response": response,
+                    }))?
+                );
             }
         }
         OmadaCommands::DebugSites => {
